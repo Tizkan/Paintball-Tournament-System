@@ -1,0 +1,718 @@
+@model Paintball.Web.Models.ViewModels.HomePageVM
+@{
+    ViewData["Title"] = "Trang chủ";
+    var hasTournament = !string.IsNullOrWhiteSpace(Model.TournamentName);
+}
+
+<!-- 1. TACTICAL HERO BANNER -->
+<section class="pb-home-hero" id="home" data-nav-section="home">
+    <div class="pb-home-hero-grid" aria-hidden="true"></div>
+    <div class="pb-hero-orb pb-hero-orb-1" aria-hidden="true"></div>
+    <div class="pb-hero-orb pb-hero-orb-2" aria-hidden="true"></div>
+
+    <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+        <div class="col-lg-7">
+            <div class="pb-badge-pill d-inline-flex align-items-center gap-2 pb-hero-entrance">
+                <span class="pb-live-dot" aria-hidden="true"></span>
+                @if (!Model.DatabaseAvailable)
+                {
+                    <span>DỮ LIỆU TẠM THỜI KHÔNG KHẢ DỤNG</span>
+                }
+                else if (!hasTournament)
+                {
+                    <span>HỆ THỐNG GIẢI ĐẤU PAINTBALL</span>
+                }
+                else
+                {
+                    <span>@Model.TournamentStatus</span>
+                }
+            </div>
+
+            <h1 class="pb-hero-title-main pb-hero-entrance pb-hero-entrance-delay-1">
+                @(hasTournament ? Model.TournamentName : "PAINTBALL LEAGUE")
+            </h1>
+            <div class="pb-hero-title-sub pb-hero-gradient-text pb-hero-entrance pb-hero-entrance-delay-1">
+                @(hasTournament ? "ĐẤU TRƯỜNG SÚNG SƠN CHUYÊN NGHIỆP" : "CỔNG THÔNG TIN GIẢI ĐẤU")
+            </div>
+
+            <p class="pb-hero-desc pb-hero-entrance pb-hero-entrance-delay-2">
+                @(Model.DatabaseAvailable
+                    ? (string.IsNullOrWhiteSpace(Model.TournamentDescription)
+                        ? "Nền tảng tổ chức và điều hành giải đấu Paintball chuyên nghiệp: đăng ký đội tuyển, chia bảng tự động, xếp lịch sân đấu và cập nhật bảng xếp hạng trực tiếp."
+                        : Model.TournamentDescription)
+                    : "Không thể kết nối dữ liệu giải đấu lúc này. Vui lòng tải lại trang sau.")
+            </p>
+
+            <div class="pb-hero-actions flex-wrap pb-hero-entrance pb-hero-entrance-delay-3">
+                <a href="#standings" class="btn-pb-primary btn-pb-glow" style="padding: 12px 26px; font-size: 0.96rem;">
+                    Xem bảng xếp hạng
+                </a>
+                <a href="#schedule" class="btn-pb-secondary" style="padding: 12px 24px; font-size: 0.96rem;">
+                    Lịch thi đấu
+                </a>
+                @if (User.IsInRole("Organizer"))
+                {
+                    <a asp-controller="Organizer" asp-action="Index" class="btn-pb-secondary">Quản lý giải của tôi</a>
+                }
+                else if (User.IsInRole("Captain"))
+                {
+                    <a asp-controller="Captain" asp-action="Tournaments" class="btn-pb-secondary" style="padding: 12px 22px; font-size: 0.96rem; border-color: rgba(255, 90, 31, 0.45); color: #FF8E53;">
+                        Đăng ký giải đấu →
+                    </a>
+                }
+                else if (User.Identity == null || !User.Identity.IsAuthenticated)
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn-pb-secondary" style="padding: 12px 22px; font-size: 0.96rem; border-color: rgba(255, 90, 31, 0.45); color: #FF8E53;">
+                        Tham gia thi đấu →
+                    </a>
+                }
+            </div>
+            @if (!User.IsInRole("Admin") && !User.IsInRole("Organizer"))
+            {
+                <p class="mt-3 mb-0 text-muted">Muốn tổ chức giải? <a asp-controller="TournamentRequests" asp-action="Create" class="link-warning">Gửi yêu cầu tạo giải</a></p>
+            }
+        </div>
+
+        <div class="col-lg-5 pb-hero-entrance pb-hero-entrance-delay-2">
+            <div class="pb-hero-spotlight">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <span class="small fw-bold text-uppercase" style="color: #FF7A45; letter-spacing: 1px;">
+                        @(Model.FeaturedMatch != null ? "Tâm điểm vòng đấu" : "Thông số giải đấu")
+                    </span>
+                    <span class="pb-status-badge @(Model.FeaturedMatch?.IsFinal == true ? "" : "badge-upcoming")">
+                        @(Model.FeaturedMatch != null ? Model.FeaturedMatch.Status : (hasTournament ? Model.TournamentStatus : "Sẵn sàng"))
+                    </span>
+                </div>
+
+                @if (Model.FeaturedMatch is { } spotlight)
+                {
+                    <div class="d-flex align-items-center justify-content-between gap-2 py-3 px-3 rounded-4 mb-3" style="background: rgba(11, 15, 25, 0.65); border: 1px solid rgba(255,255,255,0.06);">
+                        <div class="text-center flex-fill">
+                            <div class="pb-team-avatar avatar-orange mx-auto mb-2">@spotlight.TeamACode</div>
+                            <div class="fw-bold text-white small text-truncate">@spotlight.TeamAName</div>
+                        </div>
+                        <div class="text-center px-2">
+                            @if (spotlight.ScoreA.HasValue && spotlight.ScoreB.HasValue)
+                            {
+                                <div class="fw-black text-white" style="font-size: 1.65rem; letter-spacing: 2px;">@spotlight.ScoreA - @spotlight.ScoreB</div>
+                            }
+                            else
+                            {
+                                <div class="fw-bold" style="color: #FF7A45; font-size: 1.15rem; letter-spacing: 2px;">VS</div>
+                            }
+                            <div class="small" style="color: #94A3B8; font-size: 0.72rem;">@spotlight.GroupName</div>
+                        </div>
+                        <div class="text-center flex-fill">
+                            <div class="pb-team-avatar avatar-blue mx-auto mb-2">@spotlight.TeamBCode</div>
+                            <div class="fw-bold text-white small text-truncate">@spotlight.TeamBName</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between small" style="color: #CBD5E1;">
+                        <span>Sân: <strong class="text-white">@spotlight.CourtName</strong></span>
+                        <span>@spotlight.DateString • @spotlight.TimeString</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="p-3 rounded-3" style="background: rgba(11, 15, 25, 0.65); border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="small" style="color: #94A3B8;">Quy mô tối đa</div>
+                                <div class="fw-bold text-white fs-5">@(hasTournament ? $"{Model.TournamentMaxTeams} đội" : "Đang mở")</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3" style="background: rgba(11, 15, 25, 0.65); border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="small" style="color: #94A3B8;">Số bảng đấu</div>
+                                <div class="fw-bold text-white fs-5">@(hasTournament ? $"{Model.TournamentGroupCount} bảng" : "Tự động")</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small" style="color: #94A3B8;">
+                        @if (Model.RegistrationStart.HasValue && Model.RegistrationEnd.HasValue)
+                        {
+                            <span>Thời gian đăng ký: <strong class="text-white">@Model.RegistrationStart.Value.ToString("dd/MM/yyyy") – @Model.RegistrationEnd.Value.ToString("dd/MM/yyyy")</strong></span>
+                        }
+                        else
+                        {
+                            <span>Theo dõi lịch thi đấu và danh sách các đội tuyển tham dự ngay bên dưới.</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. LIVE STATS STRIP -->
+<section class="row g-3 mb-4">
+    <div class="col-6 col-lg-3 pb-reveal">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value" data-count-target="@Model.TotalTournaments">@Model.TotalTournaments</div>
+                <div class="pb-kpi-label">Giải đấu hệ thống</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 pb-reveal pb-reveal-delay-1">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon blue">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value" data-count-target="@Model.TotalTeams">@Model.TotalTeams</div>
+                <div class="pb-kpi-label">Đội tuyển tham gia</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 pb-reveal pb-reveal-delay-2">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon green">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value" data-count-target="@Model.TotalAthletes">@Model.TotalAthletes</div>
+                <div class="pb-kpi-label">Vận động viên</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 pb-reveal pb-reveal-delay-3">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon amber">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value" data-count-target="@Model.TotalMatches">@Model.TotalMatches</div>
+                <div class="pb-kpi-label">Trận đấu công bố</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. TOURNAMENT DIRECTORY -->
+<section class="pb-home-section" id="tournaments" data-nav-section="tournaments">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-reveal">
+        <div>
+            <div class="pb-home-eyebrow">MÙA GIẢI</div>
+            <h2 class="pb-home-heading">Các giải đấu</h2>
+            <p class="pb-home-sub mb-0">Theo dõi trạng thái, thể thức và thời gian đăng ký của từng giải.</p>
+        </div>
+        <span class="pb-badge-pill">@Model.PublicTournaments.Count GIẢI ĐẤU</span>
+    </div>
+    @if (Model.PublicTournaments.Count > 0)
+    {
+        <div class="row g-4">
+            @foreach (var tour in Model.PublicTournaments)
+            {
+                <div class="col-lg-6 pb-reveal">
+                    <div class="pb-section-card h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                                <span class="pb-status-badge @(tour.Status == "Đang diễn ra" ? "" : "badge-upcoming")">@tour.Status</span>
+                                <span class="small text-muted">Thể thức: <strong class="text-white">@tour.Format</strong></span>
+                            </div>
+                            <h3 class="fw-bold text-white">@tour.Name</h3>
+                            <p class="small" style="color:#94A3B8;">@tour.Description</p>
+                            <div class="row g-3 p-3 rounded-3" style="background:#161F33;">
+                                <div class="col-6"><div class="small text-muted">Thời gian đăng ký</div><div class="small fw-semibold text-white">@tour.RegistrationStart.ToString("dd/MM/yyyy") – @tour.RegistrationEnd.ToString("dd/MM/yyyy")</div></div>
+                                <div class="col-6"><div class="small text-muted">Đội đã tham gia</div><div class="small fw-bold text-white"><span class="pb-stat-points">@tour.RegisteredTeamsCount</span> / @tour.MaxTeams đội</div></div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-3">
+                            <a href="#schedule" class="btn btn-pb-primary flex-grow-1">Xem lịch đấu</a>
+                            <a href="#standings" class="btn btn-pb-secondary">Bảng xếp hạng</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="pb-section-card text-center py-4" style="color:#94A3B8;">Chưa có giải đấu nào được công bố.</div>
+    }
+</section>
+
+<!-- 3. MATCH CENTER & STANDINGS -->
+<section class="row g-4 mt-1">
+    <div class="col-lg-7 pb-reveal">
+        <div class="pb-section-card pb-card-hover h-100">
+            <div class="pb-section-header">
+                <div class="pb-section-title">
+                    <span class="pb-live-dot" aria-hidden="true"></span>
+                    @(Model.FeaturedMatch == null ? "TRẬN ĐẤU NỔI BẬT" : $"TRẬN ĐẤU NỔI BẬT • {Model.FeaturedMatch.GroupName}")
+                </div>
+                @if (Model.FeaturedMatch != null)
+                {
+                    <div class="pb-status-badge @(Model.FeaturedMatch.IsFinal ? "" : "badge-upcoming")">@Model.FeaturedMatch.Status</div>
+                }
+            </div>
+
+            @if (Model.FeaturedMatch is { } match)
+            {
+                <div class="pb-match-box">
+                    <div class="pb-team-col">
+                        <div class="pb-team-avatar avatar-orange">@match.TeamACode</div>
+                        <div>
+                            <div class="pb-team-name">@match.TeamAName</div>
+                            <div class="pb-team-captain">Đội trưởng: @match.TeamACaptain</div>
+                        </div>
+                    </div>
+                    <div class="pb-score-center">
+                        @if (match.ScoreA.HasValue && match.ScoreB.HasValue)
+                        {
+                            <div class="pb-score-display">@match.ScoreA - @match.ScoreB</div>
+                        }
+                        else
+                        {
+                            <div class="pb-score-display" style="font-size:1.25rem; letter-spacing:2px; color:#FF7A45;">VS</div>
+                        }
+                        <div class="pb-match-meta">
+                            @match.CourtName • @match.TimeString<br />@match.DateString
+                        </div>
+                    </div>
+                    <div class="pb-team-col right">
+                        <div>
+                            <div class="pb-team-name">@match.TeamBName</div>
+                            <div class="pb-team-captain">Đội trưởng: @match.TeamBCaptain</div>
+                        </div>
+                        <div class="pb-team-avatar avatar-blue">@match.TeamBCode</div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 rounded-4" style="background: rgba(22, 31, 51, 0.55); border: 1px dashed rgba(255,255,255,0.08); color:#94A3B8;">
+                    <div class="fw-semibold text-white mb-1">Chưa có trận đấu nào được công bố</div>
+                    <div class="small mb-3">Lịch thi đấu sẽ xuất hiện tại đây ngay khi Ban Tổ Chức sắp xếp và công bố.</div>
+                    <a href="#schedule" class="pb-link-more">Kiểm tra lịch thi đấu →</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5 pb-reveal pb-reveal-delay-1">
+        <div class="pb-section-card pb-card-hover h-100">
+            <div class="pb-section-header">
+                <div class="pb-section-title">
+                    @(string.IsNullOrWhiteSpace(Model.StandingsGroupName) ? "BẢNG XẾP HẠNG" : $"DẪN ĐẦU {Model.StandingsGroupName.ToUpper()}")
+                </div>
+                <a href="#standings" class="pb-link-more">Xem tất cả →</a>
+            </div>
+
+            @if (Model.TopStandings.Count > 0)
+            {
+                <div class="pb-leaderboard-list">
+                    @foreach (var row in Model.TopStandings)
+                    {
+                        <div class="pb-leaderboard-item">
+                            <div class="pb-leaderboard-rank-team">
+                                <div class="pb-rank-badge @(row.Rank == 1 ? "rank-top1" : "rank-normal")">@row.Rank</div>
+                                <div class="pb-leaderboard-team-name">@row.TeamName</div>
+                            </div>
+                            <div class="pb-leaderboard-stats">
+                                @row.Played trận <span class="ms-2 pb-stat-points">@row.Points điểm</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 rounded-4" style="background: rgba(22, 31, 51, 0.55); border: 1px dashed rgba(255,255,255,0.08); color:#94A3B8;">
+                    <div class="fw-semibold text-white mb-1">Chưa có kết quả chính thức</div>
+                    <div class="small">Bảng xếp hạng sẽ tự động cập nhật sau khi trọng tài chốt tỷ số.</div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- 4. LỊCH THI ĐẤU & KẾT QUẢ GẦN ĐÂY -->
+<section class="pb-home-section" id="schedule" data-nav-section="schedule">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-reveal">
+        <div>
+            <div class="pb-home-eyebrow">LỊCH TRÌNH ĐẤU TRƯỜNG</div>
+            <h2 class="pb-home-heading">Lịch thi đấu chính thức</h2>
+            <p class="pb-home-sub mb-0">Cập nhật liên tục thời gian, sân thi đấu và kết quả đã được công bố.</p>
+        </div>
+        <span class="pb-badge-pill">@Model.PublicSchedules.Count TRẬN ĐẤU</span>
+    </div>
+
+    @if (Model.PublicSchedules.Count > 0)
+    {
+        <div class="row g-3">
+            @for (var i = 0; i < Model.PublicSchedules.Count; i++)
+            {
+                var item = Model.PublicSchedules[i];
+                var delayClass = i switch { 1 => "pb-reveal-delay-1", 2 => "pb-reveal-delay-2", 3 => "pb-reveal-delay-3", _ => "" };
+                <div class="col-md-6 pb-reveal @delayClass">
+                    <div class="pb-match-tile">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="small fw-bold" style="color: #FF7A45;">@item.GroupName • @item.CourtName</span>
+                            <span class="pb-status-badge @(item.Status == "Đã kết thúc" ? "" : "badge-upcoming")">@item.Status</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 0;">
+                                <span class="pb-team-avatar avatar-orange flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.75rem;">@item.TeamACode</span>
+                                <span class="fw-bold text-white text-truncate">@item.TeamAName</span>
+                            </div>
+                            <div class="px-3 text-center flex-shrink-0">
+                                @if (item.ScoreA.HasValue && item.ScoreB.HasValue)
+                                {
+                                    <span class="fw-black text-white fs-5">@item.ScoreA - @item.ScoreB</span>
+                                }
+                                else
+                                {
+                                    <span class="fw-bold small" style="color: #94A3B8;">VS</span>
+                                }
+                            </div>
+                            <div class="d-flex align-items-center justify-content-end gap-2 flex-grow-1" style="min-width: 0;">
+                                <span class="fw-bold text-white text-truncate text-end">@item.TeamBName</span>
+                                <span class="pb-team-avatar avatar-blue flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.75rem;">@item.TeamBCode</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 d-flex justify-content-between small" style="border-top: 1px solid rgba(255,255,255,0.05); color: #94A3B8;">
+                            <span>Ngày @item.DateString</span>
+                            <span>@item.TimeSlotString</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="pb-section-card text-center py-4 pb-reveal" style="color: #94A3B8;">
+            Chưa có lịch thi đấu nào được công bố. Hiện có <strong class="text-white">@Model.TotalCourts</strong> sân sẵn sàng phục vụ giải đấu.
+        </div>
+    }
+</section>
+
+<!-- FULL STANDINGS -->
+<section class="pb-home-section" id="standings" data-nav-section="standings">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-reveal">
+        <div>
+            <div class="pb-home-eyebrow">BẢNG ĐIỂM TRỰC TUYẾN</div>
+            <h2 class="pb-home-heading">Bảng xếp hạng</h2>
+            <p class="pb-home-sub mb-0">Thứ hạng được tính từ các kết quả đã được duyệt chính thức.</p>
+        </div>
+        <span class="pb-badge-pill">@Model.PublicStandings.Count BẢNG ĐẤU</span>
+    </div>
+    @if (Model.PublicStandings.Count == 0)
+    {
+        <div class="pb-section-card text-center py-4" style="color:#94A3B8;">Chưa có dữ liệu xếp hạng. Bảng điểm sẽ cập nhật sau khi có trận đấu được duyệt.</div>
+    }
+    else
+    {
+        @foreach (var group in Model.PublicStandings)
+        {
+            <div class="pb-section-card mb-4 pb-reveal">
+                <div class="pb-section-header mb-3">
+                    <div class="pb-section-title">@group.GroupName</div>
+                    <span class="small text-muted">Cập nhật sau mỗi trận đấu</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-dark table-borderless align-middle mb-0" style="background:transparent;">
+                        <thead><tr class="small text-uppercase text-muted"><th class="text-center">Hạng</th><th>Đội tuyển</th><th class="text-center">Trận</th><th class="text-center">Thắng</th><th class="text-center">Hòa</th><th class="text-center">Thua</th><th class="text-center">Tỷ số</th><th class="text-center">Hiệu số</th><th class="text-center">Điểm</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in group.Rows)
+                            {
+                                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                                    <td class="text-center"><div class="pb-rank-badge @(row.Rank == 1 ? "rank-top1" : "rank-normal") mx-auto">@row.Rank</div></td>
+                                    <td><div class="d-flex align-items-center gap-2"><span class="pb-team-avatar @(row.Rank == 1 ? "avatar-orange" : "avatar-blue")" style="width:34px;height:34px;font-size:.75rem;">@row.TeamCode</span><span class="fw-bold text-white">@row.TeamName</span></div></td>
+                                    <td class="text-center text-muted">@row.Played</td><td class="text-center text-muted">@row.Won</td><td class="text-center text-muted">@row.Drawn</td><td class="text-center text-muted">@row.Lost</td>
+                                    <td class="text-center text-muted">@row.ScoreFor - @row.ScoreAgainst</td><td class="text-center text-muted">@row.Difference</td><td class="text-center"><span class="pb-stat-points">@row.Points</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</section>
+
+<!-- 5. QUY TRÌNH THAM GIA & THI ĐẤU -->
+<section class="pb-home-section">
+    <div class="mb-4 pb-reveal">
+        <div class="pb-home-eyebrow">QUY TRÌNH CHUYÊN NGHIỆP</div>
+        <h2 class="pb-home-heading">4 bước chinh phục đấu trường Paintball</h2>
+        <p class="pb-home-sub mb-0">Hệ thống hóa hoàn toàn từ khâu lập đội, duyệt hồ sơ đến chia bảng và tính điểm.</p>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-3 pb-reveal">
+            <div class="pb-step-card">
+                <div class="pb-step-number">01</div>
+                <h5 class="fw-bold text-white mb-2">Lập đội &amp; Danh sách VĐV</h5>
+                <p class="small mb-0" style="color: #94A3B8; line-height: 1.6;">
+                    Đội trưởng đăng ký tài khoản, tạo đội tuyển và cập nhật đầy đủ thành viên tham gia thi đấu.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 pb-reveal pb-reveal-delay-1">
+            <div class="pb-step-card">
+                <div class="pb-step-number">02</div>
+                <h5 class="fw-bold text-white mb-2">Ghi danh &amp; Xét duyệt</h5>
+                <p class="small mb-0" style="color: #94A3B8; line-height: 1.6;">
+                    Gửi hồ sơ tham dự giải đấu đang mở đăng ký để Ban Tổ Chức kiểm tra và phê duyệt hợp lệ.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 pb-reveal pb-reveal-delay-2">
+            <div class="pb-step-card">
+                <div class="pb-step-number">03</div>
+                <h5 class="fw-bold text-white mb-2">Chia bảng &amp; Xếp lịch sân</h5>
+                <p class="small mb-0" style="color: #94A3B8; line-height: 1.6;">
+                    Tự động tính số bảng, số trận theo công thức chuẩn và phân bổ khung giờ, trọng tài cho từng sân.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 pb-reveal pb-reveal-delay-3">
+            <div class="pb-step-card">
+                <div class="pb-step-number">04</div>
+                <h5 class="fw-bold text-white mb-2">Thi đấu &amp; Xếp hạng</h5>
+                <p class="small mb-0" style="color: #94A3B8; line-height: 1.6;">
+                    Trọng tài nhập tỷ số trực tiếp, hệ thống tự động tính điểm, hiệu số và cập nhật bảng xếp hạng.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 6. ĐỘI TUYỂN GÓP MẶT -->
+<section class="pb-home-section" id="teams" data-nav-section="teams">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-reveal">
+        <div>
+            <div class="pb-home-eyebrow">CÁC CHIẾN ĐỘI</div>
+            <h2 class="pb-home-heading">Đội tuyển trong hệ thống</h2>
+            <p class="pb-home-sub mb-0">Những đội tuyển đã sẵn sàng tranh tài trên sân đấu Paintball.</p>
+        </div>
+        <span class="pb-badge-pill">@Model.PublicTeams.Count ĐỘI TUYỂN</span>
+    </div>
+
+    @if (Model.PublicTeams.Count > 0)
+    {
+        <div class="row g-3">
+            @for (var i = 0; i < Model.PublicTeams.Count; i++)
+            {
+                var team = Model.PublicTeams[i];
+                var delayClass = (i % 3) switch { 1 => "pb-reveal-delay-1", 2 => "pb-reveal-delay-2", _ => "" };
+                <div class="col-md-6 col-lg-4 pb-reveal @delayClass">
+                    <div class="pb-section-card h-100">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="pb-team-avatar @(i % 2 == 0 ? "avatar-orange" : "avatar-blue") flex-shrink-0">@team.Code</div>
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <h3 class="h5 fw-bold text-white mb-1">@team.Name</h3>
+                                <div class="small" style="color:#94A3B8;">Đội trưởng: <strong class="text-white">@team.CaptainName</strong></div>
+                            </div>
+                            <span class="pb-status-badge badge-upcoming flex-shrink-0">@team.MemberCount VĐV</span>
+                        </div>
+                        <div class="p-3 rounded-3 mb-3 small d-flex justify-content-between gap-2" style="background:#161F33;color:#94A3B8;">
+                            <span>Liên hệ</span><strong class="text-white">@(string.IsNullOrWhiteSpace(team.Contact) ? "Chưa cung cấp" : team.Contact)</strong>
+                        </div>
+                        @if (team.Members.Count > 0)
+                        {
+                            <div class="small text-uppercase mb-2" style="letter-spacing:.4px;color:#94A3B8;">Đội hình thi đấu</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var member in team.Members)
+                                {
+                                    <span class="badge" style="background:#172036;border:1px solid rgba(255,255,255,.08);color:#CBD5E1;">@member</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="pb-section-card text-center py-4 pb-reveal" style="color: #94A3B8;">
+            Chưa có đội tuyển nào đăng ký trong hệ thống.
+        </div>
+    }
+</section>
+
+<!-- 7. CALL TO ACTION BANNER -->
+<section class="pb-cta-banner pb-reveal">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <div class="pb-home-eyebrow">SẴN SÀNG RA SÂN</div>
+            <h2 class="pb-home-heading mb-2">Đưa đội tuyển của bạn vào giải đấu ngay hôm nay</h2>
+            <p class="pb-home-sub mb-0">
+                Theo dõi các giải đấu đang mở đăng ký, quản lý đội hình và cập nhật lịch thi đấu nhanh chóng trên một nền tảng duy nhất.
+            </p>
+        </div>
+        <div class="col-lg-5">
+            <div class="pb-cta-actions">
+                <a href="#tournaments" class="btn-pb-primary btn-pb-glow">
+                    Khám phá giải đấu
+                </a>
+                @if (User.Identity == null || !User.Identity.IsAuthenticated)
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn-pb-secondary">
+                        Đăng ký tài khoản
+                    </a>
+                }
+                else
+                {
+                    <a href="#schedule" class="btn-pb-secondary">
+                        Xem lịch thi đấu
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 8. PROFESSIONAL 4-COLUMN FOOTER -->
+<footer class="pb-pro-footer pb-reveal">
+    <div class="pb-pro-footer-main">
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-3">
+                <div class="pb-footer-col-title">KẾT NỐI CỘNG ĐỒNG</div>
+                <p class="small mb-3" style="color: #94A3B8; line-height: 1.6;">
+                    Theo dõi khoảnh khắc thi đấu, bảng xếp hạng và thông báo mới nhất từ Paintball League.
+                </p>
+                <div class="d-flex gap-2">
+                    <a href="#top" class="pb-social-btn" aria-label="Instagram" title="Instagram">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                    </a>
+                    <a href="#top" class="pb-social-btn" aria-label="Facebook" title="Facebook">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                    </a>
+                    <a href="#top" class="pb-social-btn" aria-label="YouTube" title="YouTube">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
+                    </a>
+                    <a href="#top" class="pb-social-btn" aria-label="Discord" title="Cộng đồng">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="pb-footer-col-title">ĐIỀU HƯỚNG NHANH</div>
+                <div class="d-flex flex-column">
+                    <a href="#tournaments" class="pb-footer-link">Danh sách giải đấu</a>
+                    <a href="#schedule" class="pb-footer-link">Lịch thi đấu chính thức</a>
+                    <a href="#standings" class="pb-footer-link">Bảng xếp hạng trực tuyến</a>
+                    <a href="#teams" class="pb-footer-link">Đội tuyển &amp; Vận động viên</a>
+                    @if (User.Identity == null || !User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="pb-footer-link" style="color: #FF7A45;">Đăng ký đội trưởng mới →</a>
+                    }
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="pb-footer-col-title">NHẬN LỊCH ĐẤU MỚI</div>
+                <p class="small mb-3" style="color: #94A3B8; line-height: 1.6;">
+                    Nhập email để nhận thông báo khi mở giải đấu hoặc công bố lịch thi đấu mới.
+                </p>
+                <form id="pbNewsletterForm" class="pb-newsletter-group">
+                    <input type="email" class="pb-newsletter-input" placeholder="Email của bạn..." aria-label="Email nhận tin" required />
+                    <button type="submit" class="btn-pb-primary px-3" style="white-space: nowrap;">Đăng ký</button>
+                </form>
+                <div id="pbNewsletterNote" class="small mt-2 d-none" style="color: #10B981;"></div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="pb-footer-col-title">BAN TỔ CHỨC &amp; SÂN ĐẤU</div>
+                <div class="small mb-3" style="color: #CBD5E1; line-height: 1.65;">
+                    <div class="fw-bold text-white">Paintball Arena Center</div>
+                    <div style="color: #94A3B8;">Khu Liên Hợp Thể Thao Súng Sơn</div>
+                    <div style="color: #FF7A45;">Hotline: 0900 123 456</div>
+                </div>
+                <div class="small" style="color: #CBD5E1; line-height: 1.65;">
+                    <div class="fw-bold text-white">Hỗ trợ kỹ thuật &amp; Trọng tài</div>
+                    <div style="color: #94A3B8;">Giờ thi đấu: 07:30 – 18:00 hàng ngày</div>
+                    <div style="color: #FF7A45;">btc@paintballleague.vn</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="pb-pro-footer-bottom d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+        <div>© @DateTime.Now.Year Paintball League Management System. All rights reserved.</div>
+        <div class="d-flex gap-3">
+            <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none" style="color: #94A3B8;">Điều lệ giải đấu</a>
+            <span>•</span>
+            <a asp-controller="Home" asp-action="Safety" class="text-decoration-none" style="color: #94A3B8;">Quy định an toàn</a>
+        </div>
+    </div>
+</footer>
+
+@section Scripts {
+    <script>
+        (() => {
+            document.body.classList.add('pb-home-body');
+
+            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const revealEls = document.querySelectorAll('.pb-reveal');
+            const counterEls = document.querySelectorAll('[data-count-target]');
+
+            function animateCounter(el) {
+                if (el.dataset.counted === 'true') return;
+                el.dataset.counted = 'true';
+                const target = parseInt(el.dataset.countTarget || '0', 10);
+                if (prefersReduced || isNaN(target) || target <= 0) {
+                    el.textContent = isNaN(target) ? '0' : String(target);
+                    return;
+                }
+                const duration = 750;
+                const start = performance.now();
+                let previousValue = -1;
+                const tick = (now) => {
+                    const progress = Math.min((now - start) / duration, 1);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    const value = Math.round(target * eased);
+                    if (value !== previousValue) {
+                        el.textContent = String(value);
+                        previousValue = value;
+                    }
+                    if (progress < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            }
+
+            if (prefersReduced || !('IntersectionObserver' in window)) {
+                revealEls.forEach(el => el.classList.add('is-visible', 'is-settled'));
+                counterEls.forEach(animateCounter);
+            } else {
+                const observer = new IntersectionObserver((entries, obs) => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        const el = entry.target;
+                        el.classList.add('is-animating');
+                        el.classList.add('is-visible');
+                        el.addEventListener('transitionend', event => {
+                            if (event.propertyName !== 'transform') return;
+                            el.classList.remove('is-animating');
+                            el.classList.add('is-settled');
+                        });
+                        el.querySelectorAll('[data-count-target]').forEach(animateCounter);
+                        obs.unobserve(el);
+                    });
+                }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+
+                revealEls.forEach(el => observer.observe(el));
+            }
+
+            const newsletterForm = document.getElementById('pbNewsletterForm');
+            const newsletterNote = document.getElementById('pbNewsletterNote');
+            if (newsletterForm && newsletterNote) {
+                newsletterForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    newsletterNote.textContent = 'Đã ghi nhận email! Bạn sẽ nhận được thông báo khi có lịch đấu mới.';
+                    newsletterNote.classList.remove('d-none');
+                    newsletterForm.reset();
+                });
+            }
+        })();
+    </script>
+}
