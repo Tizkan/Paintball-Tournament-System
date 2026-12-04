@@ -1,0 +1,193 @@
+@{
+    var controllerName = ViewContext.RouteData.Values["Controller"]?.ToString();
+    var actionName = ViewContext.RouteData.Values["Action"]?.ToString();
+    var isPublicLanding = controllerName == "Home" && actionName == "Index";
+    var showPaintballVideo = (controllerName == "Home" && actionName == "Index")
+        || (controllerName == "Public" && (actionName == "Index" || actionName == "Standings"))
+        || controllerName == "Schedules"
+        || controllerName == "Teams";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - PAINTBALL LEAGUE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Paintball.styles.css" asp-append-version="true" />
+</head>
+<body class="@(showPaintballVideo ? "pb-video-page" : "")">
+    @if (showPaintballVideo)
+    {
+        <div class="pb-ambient-bg" aria-hidden="true">
+            <video class="pb-ambient-video" autoplay muted loop playsinline preload="metadata">
+                <source src="~/videos/paintball-shuffle.mp4" type="video/mp4" />
+            </video>
+        </div>
+        <script>
+            (() => {
+                const video = document.querySelector('.pb-ambient-video');
+                const storageKey = 'pb-paintball-shuffle-time';
+                if (!video) return;
+                video.addEventListener('loadedmetadata', () => {
+                    const savedTime = Number(sessionStorage.getItem(storageKey));
+                    if (Number.isFinite(savedTime) && video.duration > 0) {
+                        video.currentTime = savedTime % video.duration;
+                    }
+                }, { once: true });
+
+                const savePlaybackPosition = () => {
+                    if (Number.isFinite(video.currentTime)) {
+                        sessionStorage.setItem(storageKey, String(video.currentTime));
+                    }
+                };
+
+                video.addEventListener('timeupdate', savePlaybackPosition);
+                window.addEventListener('pagehide', savePlaybackPosition);
+            })();
+        </script>
+    }
+    <svg class="pb-icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="pb-icon-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></symbol>
+        <symbol id="pb-icon-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></symbol>
+        <symbol id="pb-icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+        <symbol id="pb-icon-close" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></symbol>
+        <symbol id="pb-icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+        <symbol id="pb-icon-unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></symbol>
+        <symbol id="pb-icon-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3Z"/></symbol>
+        <symbol id="pb-icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    </svg>
+
+    <header class="pb-header">
+        <div class="container-xl d-flex align-items-center justify-content-between py-2">
+            <a asp-controller="Home" asp-action="Index" class="d-flex align-items-center text-decoration-none gap-3">
+                <div class="pb-brand-logo">PB</div>
+                <div class="pb-brand-text">
+                    <div class="pb-brand-title">PAINTBALL LEAGUE</div>
+                    <div class="pb-brand-subtitle">TOURNAMENT SYSTEM</div>
+                </div>
+            </a>
+
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <div class="proto-switcher d-none d-md-inline-flex">
+                    <span class="proto-label">Đang xem:</span>
+                    <a asp-controller="Home" asp-action="Index" class="proto-btn @(controllerName == "Home" ? "active" : "")">Trang chủ</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="proto-btn @(controllerName == "Admin" ? "active" : "")">Admin hệ thống</a>
+                    }
+                    @if (User.IsInRole("Organizer"))
+                    {
+                        <a asp-controller="Organizer" asp-action="Index" class="proto-btn @(controllerName == "Organizer" ? "active" : "")">BTC</a>
+                    }
+                    @if (User.IsInRole("Captain"))
+                    {
+                        <a asp-controller="Captain" asp-action="MyTeam" class="proto-btn @(controllerName == "Captain" ? "active" : "")">Đội trưởng</a>
+                    }
+                    @if (User.IsInRole("Referee"))
+                    {
+                        <a asp-controller="Referee" asp-action="MyMatches" class="proto-btn @(controllerName == "Referee" ? "active" : "")">Trọng tài</a>
+                    }
+                </div>
+            }
+
+            <div>
+                @if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    <div class="dropdown">
+                        <button class="btn btn-pb-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Chào, @User.Identity.Name
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                            <li>
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                    <button type="submit" class="dropdown-item text-danger">Đăng xuất</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center gap-2">
+                        <a asp-controller="Account" asp-action="Register" class="btn-pb-secondary" style="padding: 8px 18px; border-radius: 8px;">Đăng ký</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn-pb-primary">Đăng nhập</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </header>
+
+    <div class="container-xl">
+        <nav class="pb-subnav @(isPublicLanding ? "pb-scroll-nav" : "")" data-scroll-nav>
+            @if (controllerName == "Organizer")
+            {
+                <a asp-controller="Organizer" asp-action="Index" class="pb-nav-item @(actionName == "Index" ? "active" : "")">Tổng quan giải</a>
+                <a asp-controller="Organizer" asp-action="Teams" class="pb-nav-item @(actionName == "Teams" || actionName == "TeamDetails" ? "active" : "")">Đội đăng ký &amp; thành viên</a>
+                <a asp-controller="Organizer" asp-action="Referees" class="pb-nav-item @(actionName == "Referees" ? "active" : "")">Quản lý trọng tài</a>
+                <a asp-controller="Organizer" asp-action="Matches" class="pb-nav-item @(actionName == "Matches" ? "active" : "")">Lịch, điểm &amp; duyệt kết quả</a>
+                <a asp-controller="Organizer" asp-action="Courts" class="pb-nav-item @(actionName == "Courts" ? "active" : "")">Danh sách sân (chỉ xem)</a>
+            }
+            else if (controllerName == "Captain")
+            {
+                <a asp-controller="Captain" asp-action="MyTeam" class="pb-nav-item @(actionName == "MyTeam" ? "active" : "")">Đội tuyển của tôi</a>
+                <a asp-controller="Captain" asp-action="Tournaments" class="pb-nav-item @(actionName == "Tournaments" ? "active" : "")">Đăng ký giải đấu</a>
+                <a asp-controller="Captain" asp-action="MyMatches" class="pb-nav-item @(actionName == "MyMatches" ? "active" : "")">Lịch thi đấu của đội</a>
+                <a asp-controller="Public" asp-action="Standings" class="pb-nav-item">Bảng xếp hạng giải</a>
+            }
+            else if (controllerName == "Referee")
+            {
+                <a asp-controller="Referee" asp-action="MyMatches" class="pb-nav-item active">Trận đấu phân công</a>
+                <a asp-controller="Schedules" asp-action="Index" class="pb-nav-item">Toàn bộ lịch thi đấu</a>
+                <a asp-controller="Public" asp-action="Standings" class="pb-nav-item">Bảng xếp hạng giải</a>
+            }
+            else if (controllerName == "Admin")
+            {
+                <a asp-controller="Admin" asp-action="Index" class="pb-nav-item @(actionName == "Index" ? "active" : "")">Tổng quan Admin</a>
+                <a asp-controller="Admin" asp-action="Tournaments" class="pb-nav-item @(actionName == "Tournaments" || actionName == "TournamentRegistrations" ? "active" : "")">Quản lý giải đấu</a>
+                <a asp-controller="Admin" asp-action="Schedules" class="pb-nav-item @(actionName == "Schedules" ? "active" : "")">Lịch thi đấu</a>
+                <a asp-controller="Admin" asp-action="Courts" class="pb-nav-item @(actionName == "Courts" ? "active" : "")">Quản lý sân</a>
+                <a asp-controller="Admin" asp-action="Users" class="pb-nav-item @(actionName == "Users" ? "active" : "")">Quản lý tài khoản</a>
+            }
+            else
+            {
+                <a href="@(isPublicLanding ? "#home" : "/#home")" data-section-target="home" class="pb-nav-item @(isPublicLanding ? "active" : "")">Trang chủ</a>
+                <a href="@(isPublicLanding ? "#tournaments" : "/#tournaments")" data-section-target="tournaments" class="pb-nav-item">Giải đấu</a>
+                <a href="@(isPublicLanding ? "#schedule" : "/#schedule")" data-section-target="schedule" class="pb-nav-item">Lịch thi đấu</a>
+                <a href="@(isPublicLanding ? "#standings" : "/#standings")" data-section-target="standings" class="pb-nav-item">Bảng xếp hạng</a>
+                <a href="@(isPublicLanding ? "#teams" : "/#teams")" data-section-target="teams" class="pb-nav-item">Đội tuyển</a>
+            }
+        </nav>
+
+        <main role="main" class="pb-4">
+            @RenderBody()
+        </main>
+    </div>
+
+    <div id="pbConfirmModal" class="pb-confirm-overlay" aria-hidden="true">
+        <div class="pb-confirm-backdrop" data-confirm-cancel></div>
+        <section class="pb-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pbConfirmTitle" aria-describedby="pbConfirmMessage" tabindex="-1">
+            <div class="pb-confirm-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.5 17.4A2 2 0 0 0 4.2 20h15.6a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+            </div>
+            <h2 id="pbConfirmTitle">Xác nhận thao tác</h2>
+            <p id="pbConfirmMessage"></p>
+            <div class="pb-confirm-actions">
+                <button type="button" class="pb-confirm-cancel" data-confirm-cancel>Hủy</button>
+                <button type="button" class="pb-confirm-accept" id="pbConfirmAccept">Xác nhận</button>
+            </div>
+        </section>
+    </div>
+    <div id="pbToastContainer" class="pb-toast-container" aria-live="polite" aria-atomic="false"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
