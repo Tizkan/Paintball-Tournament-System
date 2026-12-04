@@ -1,0 +1,135 @@
+@model Paintball.Web.Models.Entities.Registration
+@using Paintball.Web.Models.Enums
+@{
+    ViewData["Title"] = "Chi tiết đội & thành viên";
+    var teamCode = Model.Team.Name.Length >= 3 ? Model.Team.Name[..3].ToUpper() : Model.Team.Name.ToUpper();
+    var statusText = Model.Status switch
+    {
+        RegistrationStatus.Approved => "ĐÃ DUYỆT",
+        RegistrationStatus.Pending => "CHỜ DUYỆT",
+        RegistrationStatus.Rejected => "ĐÃ TỪ CHỐI",
+        _ => Model.Status.ToString()
+    };
+}
+
+<partial name="_FlashAlerts" />
+
+<div class="mb-3">
+    <a asp-action="Teams" class="btn btn-sm btn-pb-secondary">← Quay lại danh sách đội</a>
+</div>
+
+<!-- Team Overview -->
+<section class="pb-section-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="pb-team-avatar avatar-orange" style="width: 56px; height: 56px; font-size: 1.05rem;">@teamCode</div>
+            <div>
+                <h1 class="h3 fw-black text-white mb-1">@Model.Team.Name</h1>
+                <div class="small" style="color: #94A3B8;">@Model.Tournament?.Name • Đăng ký lúc @Model.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </div>
+        <span class="pb-status-badge">@statusText</span>
+    </div>
+
+    <form asp-action="UpdateTeam" method="post" class="p-3 rounded-4" style="background: #141D30; border: 1px solid rgba(255, 255, 255, 0.08);">
+        <input type="hidden" name="registrationId" value="@Model.Id" />
+        <div class="small fw-bold text-uppercase mb-3" style="color: #FF7A45; letter-spacing: 0.8px;">Chỉnh sửa thông tin đội tuyển</div>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold" style="color: #CBD5E1;">Tên đội <span class="text-danger">*</span></label>
+                <input name="name" class="form-control" style="background: #0F172A; border: 1px solid #26334D; color: #fff;" value="@Model.Team.Name" required maxlength="100" />
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold" style="color: #CBD5E1;">Thông tin liên hệ</label>
+                <input name="contact" class="form-control" style="background: #0F172A; border: 1px solid #26334D; color: #fff;" value="@Model.Team.Contact" placeholder="Số điện thoại hoặc email liên hệ" maxlength="200" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-pb-primary w-100">Lưu đội</button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Athletes Management -->
+<section class="pb-section-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div>
+            <h2 class="h4 fw-bold text-white mb-1">DANH SÁCH THÀNH VIÊN (@Model.Team.Athletes.Count)</h2>
+            <p class="small mb-0" style="color: #94A3B8;">Thêm mới, chỉnh sửa hoặc xóa vận động viên thuộc đội tuyển này.</p>
+        </div>
+    </div>
+
+    <!-- Add Athlete Form -->
+    <form asp-action="AddAthlete" method="post" class="p-3 rounded-4 mb-4" style="background: #141D30; border: 1px solid rgba(56, 189, 248, 0.22);">
+        <input type="hidden" name="registrationId" value="@Model.Id" />
+        <div class="small fw-bold text-uppercase mb-3" style="color: #38BDF8; letter-spacing: 0.8px;">+ Thêm thành viên mới</div>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold" style="color: #CBD5E1;">Họ và tên <span class="text-danger">*</span></label>
+                <input name="fullName" class="form-control" style="background: #0F172A; border: 1px solid #26334D; color: #fff;" placeholder="Nhập họ tên vận động viên" required maxlength="100" />
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold" style="color: #CBD5E1;">Liên hệ</label>
+                <input name="contact" class="form-control" style="background: #0F172A; border: 1px solid #26334D; color: #fff;" placeholder="Số điện thoại / ghi chú" maxlength="200" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-pb-primary w-100">Thêm VĐV</button>
+            </div>
+        </div>
+    </form>
+
+    @if (!Model.Team.Athletes.Any())
+    {
+        <div class="text-center py-4 rounded-4" style="background: rgba(22, 31, 51, 0.55); border: 1px dashed rgba(255,255,255,0.08); color: #94A3B8;">
+            Đội tuyển chưa khai báo thành viên nào.
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var athlete in Model.Team.Athletes.OrderBy(a => a.FullName))
+            {
+                <div class="p-3 rounded-4" style="background: #111a2a; border: 1px solid rgba(255, 255, 255, 0.08);">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-10">
+                            <form asp-action="UpdateAthlete" method="post" class="row g-2 align-items-end">
+                                <input type="hidden" name="id" value="@athlete.Id" />
+                                <div class="col-md-5">
+                                    <label class="form-label small mb-1" style="color: #94A3B8;">Họ tên</label>
+                                    <input name="fullName" class="form-control form-control-sm" style="background: #0F172A; border: 1px solid #26334D; color: #fff;" value="@athlete.FullName" required maxlength="100" />
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small mb-1" style="color: #94A3B8;">Liên hệ</label>
+                                    <input name="contact" class="form-control form-control-sm" style="background: #0F172A; border: 1px solid #26334D; color: #fff;" value="@athlete.Contact" maxlength="200" />
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-sm btn-pb-secondary w-100">Lưu</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-lg-2">
+                            <form asp-action="DeleteAthlete" method="post" data-confirm="Xóa thành viên @athlete.FullName khỏi đội?">
+                                <input type="hidden" name="id" value="@athlete.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Xóa VĐV</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Danger Zone -->
+<section class="pb-section-card" style="border-color: rgba(239, 68, 68, 0.28);">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h3 class="h6 fw-bold text-white mb-1">Gỡ đội khỏi giải đấu</h3>
+            <p class="small mb-0" style="color: #94A3B8;">Chỉ có thể gỡ đội khi đội chưa được xếp cặp đấu trong lịch vòng bảng.</p>
+        </div>
+        <form asp-action="DeleteTeam" method="post" data-confirm="Gỡ đội @Model.Team.Name khỏi giải? Nếu đội không đăng ký giải khác, hồ sơ đội cũng sẽ bị xóa.">
+            <input type="hidden" name="registrationId" value="@Model.Id" />
+            <button type="submit" class="btn btn-outline-danger">Gỡ đội khỏi giải</button>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,81 @@
+@model Paintball.Web.Models.Entities.Tournament
+@using Paintball.Web.Models.Enums
+@{
+    ViewData["Title"] = "Tổng quan giải";
+    var venue = Model.Courts.FirstOrDefault();
+    var groupTeams = ViewBag.GroupTeams as Dictionary<long, List<string>> ?? new();
+    var statusText = Model.Status switch
+    {
+        TournamentStatus.Preparing => "Đang chuẩn bị",
+        TournamentStatus.RegistrationOpen => "Đang mở đăng ký",
+        TournamentStatus.TeamsLocked => "Đã chốt đội",
+        TournamentStatus.GroupsDrawn => "Đã chia bảng",
+        TournamentStatus.SchedulePublished => "Đang diễn ra",
+        TournamentStatus.Finished => "Đã kết thúc",
+        _ => Model.Status.ToString()
+    };
+}
+
+<section class="pb-section-card">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <span class="pb-badge-pill">TỔNG QUAN GIẢI CỦA BTC</span>
+            <h1 class="text-white mt-3">@Model.Name</h1>
+            <span class="pb-status-badge">@statusText</span>
+        </div>
+        <span class="pb-badge-pill">@Model.MaxTeams đội · @Model.GroupCount bảng</span>
+    </div>
+
+    <div class="row g-3 mt-3">
+        <div class="col-md-6">
+            <div class="p-3 rounded h-100" style="background:#161F33">
+                <h2 class="h5 text-white">Thông tin giải</h2>
+                <p class="text-muted mb-2">@Model.Description</p>
+                <div class="text-muted">Thời gian đăng ký</div>
+                <div class="text-white">@Model.RegistrationStart.ToString("dd/MM/yyyy") – @Model.RegistrationEnd.ToString("dd/MM/yyyy")</div>
+                <div class="text-muted mt-2">Email liên hệ</div>
+                <div class="text-white">@Model.OrganizerEmail</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="p-3 rounded h-100" style="background:#161F33">
+                <h2 class="h5 text-white">Địa điểm tổ chức</h2>
+                @if (venue != null)
+                {
+                    <div class="text-white">@venue.Name · @venue.Province</div>
+                    <div class="text-muted">@venue.Address</div>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Chưa có sân được gán cho giải.</p>
+                }
+                <div class="text-muted mt-3">Chia bảng tự động · tối đa @Model.MaxTeams đội / @Model.GroupCount bảng</div>
+                <div class="row g-2 mt-1">
+                    @foreach (var group in Model.Groups.OrderBy(g => g.Name))
+                    {
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded h-100" style="background:#111a2a;border:1px solid #29364d">
+                                <strong class="text-white">@group.Name</strong>
+                                @if (groupTeams.TryGetValue(group.Id, out var teams) && teams.Count > 0)
+                                {
+                                    <ul class="text-muted mb-0 mt-2">@foreach (var team in teams) { <li>@team</li> }</ul>
+                                }
+                                else { <div class="small text-muted mt-2">Đang chờ BTC duyệt đội vào bảng.</div> }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+        <p class="text-muted mb-0">Dùng các mục quản lý phía trên để mở trang riêng cho đội, trọng tài, trận đấu và sân.</p>
+        @if (Model.Status != TournamentStatus.Finished)
+        {
+            <form asp-action="Finish" method="post" data-confirm="Xác nhận kết thúc giải? Tài khoản BTC và trọng tài của giải sẽ bị vô hiệu hóa.">
+                <button class="btn btn-outline-danger">Tuyên bố kết thúc giải</button>
+            </form>
+        }
+    </div>
+</section>
