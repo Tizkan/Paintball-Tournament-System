@@ -24,6 +24,8 @@ body {
 }
 
 .pb-icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.pb-icon-action { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; line-height: 1; }
+.pb-icon-action svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .text-muted { color: #CBD5E1 !important; }
 .text-dark { color: #FFFFFF !important; }
 .table-dark { --bs-table-color: #FFFFFF; --bs-table-bg: transparent; color: #FFFFFF; }
