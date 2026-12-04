@@ -1,0 +1,327 @@
+@model List<Paintball.Web.Models.ViewModels.AdminMatchItemVM>
+@{
+    ViewData["Title"] = "Quản Lý Lịch Thi Đấu";
+    var tournaments = ViewBag.Tournaments as List<Paintball.Web.Models.Entities.Tournament> ?? new();
+    var groups = ViewBag.Groups as List<Paintball.Web.Models.Entities.TournamentGroup> ?? new();
+    var teams = ViewBag.Teams as List<Paintball.Web.Models.Entities.Team> ?? new();
+    var courts = ViewBag.Courts as List<Paintball.Web.Models.Entities.Court> ?? new();
+    var referees = ViewBag.Referees as List<Paintball.Web.Models.Entities.UserAccount> ?? new();
+}
+
+<!-- Flash Alerts -->
+@if (TempData["SuccessMsg"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10B981;">
+        @TempData["SuccessMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMsg"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #EF4444;">
+        @TempData["ErrorMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">QUẢN LÝ LỊCH THI ĐẤU</h2>
+        <p class="text-muted small mb-0" style="color: #94A3B8 !important;">Sắp xếp cặp đấu, sân thi đấu, khung giờ, phân công trọng tài và công bố lịch</p>
+    </div>
+    <button type="button" class="btn btn-pb-primary" data-bs-toggle="modal" data-bs-target="#createMatchModal">
+        + Tạo Lịch Trận Đấu
+    </button>
+</div>
+
+<div class="d-flex align-items-center gap-3 mb-3">
+    <input type="search" class="form-control" data-list-search="#matchRows" placeholder="Tìm theo giải, bảng, đội, sân, trọng tài..." aria-label="Tìm trận đấu" style="max-width: 520px; background:#172036; border:1px solid #243048; color:#fff;" />
+    <span class="small text-muted" data-search-count>@Model.Count / @Model.Count</span>
+</div>
+<div class="pb-section-card p-0 overflow-hidden">
+    <div class="table-responsive" style="overflow-x:hidden;">
+        <table class="table table-dark table-borderless align-middle mb-0 w-100" style="background: transparent; table-layout:fixed;">
+            <thead>
+                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94A3B8; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    <th class="py-3 ps-4" style="width:15%;">Giải đấu & Bảng</th>
+                    <th class="py-3" style="width:22%;">Cặp đấu</th>
+                    <th class="py-3" style="width:19%;">Sân & Thời gian</th>
+                    <th class="py-3" style="width:13%;">Trọng tài chính</th>
+                    <th class="py-3 text-center" style="width:9%;">Hiển thị</th>
+                    <th class="py-3 text-center" style="width:8%;">Kết quả</th>
+                    <th class="py-3 pe-3 text-end" style="width:14%;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="matchRows">
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted small">Chưa có trận đấu nào được lên lịch. Nhấn "+ Tạo Lịch Trận Đấu" để thêm mới.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var m in Model)
+                    {
+                        <tr data-search-item style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+                            <td class="py-3 ps-4">
+                                <div class="text-white small fw-semibold">@m.TournamentName</div>
+                                <div class="small" style="color: #FF7A45;">@m.GroupName</div>
+                            </td>
+                            <td class="py-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="pb-team-avatar avatar-orange flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.7rem;">@m.TeamACode</span>
+                                    <span class="fw-bold text-white small">@m.TeamAName</span>
+                                    <span class="small mx-1" style="color: #94A3B8;">vs</span>
+                                    <span class="fw-bold text-white small">@m.TeamBName</span>
+                                    <span class="pb-team-avatar avatar-blue flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.7rem;">@m.TeamBCode</span>
+                                </div>
+                            </td>
+                            <td class="py-3">
+                                <div class="text-white small fw-semibold">@m.CourtName</div>
+                                <div class="small" style="color: #94A3B8;">@m.DateString • @m.TimeSlotString</div>
+                            </td>
+                            <td class="py-3">
+                                <form asp-action="AssignReferee" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@m.Id" />
+                                    <select name="mainRefereeId"
+                                            class="form-select form-select-sm"
+                                            style="background: #172036; border: 1px solid #243048; color: #fff; min-width: 150px; font-size: 0.78rem;"
+                                            onchange="this.form.submit()">
+                                        <option value="">-- Chưa phân công --</option>
+                                        @foreach (var r in referees)
+                                        {
+                                            <option value="@r.Id" selected="@(m.RefereeName == r.FullName)">@r.FullName</option>
+                                        }
+                                    </select>
+                                </form>
+                            </td>
+                            <td class="py-3 text-center text-nowrap">
+                                @if (m.Published)
+                                {
+                                    <span class="pb-status-badge d-inline-block">CÔNG BỐ</span>
+                                }
+                                else
+                                {
+                                    <span class="pb-status-badge badge-upcoming d-inline-block">NHÁP</span>
+                                }
+                            </td>
+                            <td class="py-3 text-center text-nowrap">
+                                @if (m.ScoreA.HasValue && m.ScoreB.HasValue)
+                                {
+                                    <span class="fw-bold text-white">@m.ScoreA - @m.ScoreB</span>
+                                }
+                                else
+                                {
+                                    <span class="small" style="color: #94A3B8;">@m.ResultStatus</span>
+                                }
+                            </td>
+                            <td class="py-3 pe-3 text-end">
+                                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                                    <button type="button" class="btn btn-sm btn-outline-info p-1 d-inline-flex align-items-center justify-content-center" style="width:34px;height:32px;"
+                                            title="Sửa sân và thời gian" aria-label="Sửa sân và thời gian"
+                                            onclick="openEditScheduleTime(@m.Id, @m.TournamentId, @(m.CourtId ?? 0), '@m.DayValue', '@m.StartTimeValue', '@m.EndTimeValue')">
+                                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <form asp-action="TogglePublishMatch" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@m.Id" />
+                                        <button type="submit" class="btn btn-sm @(m.Published ? "btn-outline-warning" : "btn-outline-success") p-1 d-inline-flex align-items-center justify-content-center" style="width:34px;height:32px;"
+                                                title="@(m.Published ? "Ẩn lịch thi đấu" : "Công bố lịch thi đấu")" aria-label="@(m.Published ? "Ẩn lịch thi đấu" : "Công bố lịch thi đấu")">
+                                            @if (m.Published)
+                                            {
+                                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a16 16 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.9 7.8 2 12 2 12s4 7 10 7a10 10 0 0 0 2.1-.2"/></svg>
+                                            }
+                                            else
+                                            {
+                                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            }
+                                        </button>
+                                    </form>
+                                    <form asp-action="DeleteMatch" method="post" class="d-inline" data-confirm="Xóa trận đấu này khỏi lịch?">
+                                        <input type="hidden" name="id" value="@m.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger p-1 d-inline-flex align-items-center justify-content-center" style="width:34px;height:32px;" title="Xóa trận" aria-label="Xóa trận">
+                                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa sân và thời gian -->
+<div class="modal fade" id="editScheduleTimeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold">Chỉnh sửa thời gian thi đấu</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <form asp-action="UpdateMatchTime" method="post">
+                <input type="hidden" name="Id" id="editScheduleMatchId" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Sân thi đấu</label>
+                        <select name="CourtId" id="editScheduleCourtId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;">
+                            <option value="0">Dùng sân mặc định / tự tạo Sân A</option>
+                            @foreach (var court in courts)
+                            {
+                                <option value="@court.Id" data-tournament-id="@court.TournamentId">@court.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Ngày thi đấu</label>
+                        <input name="Day" id="editScheduleDay" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" style="background:#172036; border:1px solid #243048; color:#fff; color-scheme:dark;" required />
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small" style="color: #FF7A45;">Giờ bắt đầu</label>
+                            <input name="StartTime" id="editScheduleStartTime" type="time" class="form-control" value="08:00" style="background:#172036; border:1px solid #243048; color:#fff; color-scheme:dark;" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" style="color: #FF7A45;">Giờ kết thúc</label>
+                            <input name="EndTime" id="editScheduleEndTime" type="time" class="form-control" value="09:00" style="background:#172036; border:1px solid #243048; color:#fff; color-scheme:dark;" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tạo Lịch Trận Đấu -->
+<div class="modal fade" id="createMatchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold">Tạo Lịch Thi Đấu Mới</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CreateMatch" method="post">
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Giải đấu <span class="text-danger">*</span></label>
+                            <select name="TournamentId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;" required>
+                                @foreach (var t in tournaments)
+                                {
+                                    <option value="@t.Id">@t.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Bảng đấu <span class="text-danger">*</span></label>
+                            <select name="GroupId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;" required>
+                                @foreach (var g in groups)
+                                {
+                                    <option value="@g.Id">@g.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Sân thi đấu <span class="text-danger">*</span></label>
+                            <select name="CourtId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;" required>
+                                @foreach (var c in courts)
+                                {
+                                    <option value="@c.Id">@c.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small" style="color: #FF7A45;">Đội A <span class="text-danger">*</span></label>
+                            <select name="TeamAId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;" required>
+                                @foreach (var team in teams)
+                                {
+                                    <option value="@team.Id">@team.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small" style="color: #FF7A45;">Đội B <span class="text-danger">*</span></label>
+                            <select name="TeamBId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;" required>
+                                @foreach (var team in teams)
+                                {
+                                    <option value="@team.Id">@team.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Ngày thi đấu <span class="text-danger">*</span></label>
+                            <input name="Day" type="date" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Giờ bắt đầu <span class="text-danger">*</span></label>
+                            <input name="StartTime" type="time" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" value="08:00" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Giờ kết thúc <span class="text-danger">*</span></label>
+                            <input name="EndTime" type="time" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" value="09:00" required />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-6">
+                            <label class="form-label small" style="color: #FF7A45;">Trọng tài chính</label>
+                            <select name="MainRefereeId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;">
+                                <option value="">-- Chưa phân công --</option>
+                                @foreach (var r in referees)
+                                {
+                                    <option value="@r.Id">@r.FullName (@r.LoginId)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 pt-3">
+                            <div class="form-check">
+                                <input name="Published" type="checkbox" value="true" class="form-check-input" id="publishCheck" checked />
+                                <label class="form-check-label text-white small" for="publishCheck">
+                                    Công bố ngay lên lịch thi đấu công khai
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Lưu Lịch Trận Đấu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openEditScheduleTime(matchId, tournamentId, courtId, day, startTime, endTime) {
+            document.getElementById('editScheduleMatchId').value = matchId;
+            const localDate = new Date();
+            const defaultDay = `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, '0')}-${String(localDate.getDate()).padStart(2, '0')}`;
+            document.getElementById('editScheduleDay').value = day || defaultDay;
+            document.getElementById('editScheduleStartTime').value = startTime || '08:00';
+            document.getElementById('editScheduleEndTime').value = endTime || '09:00';
+
+            const courtSelect = document.getElementById('editScheduleCourtId');
+            Array.from(courtSelect.options).forEach(option => {
+                option.hidden = option.value !== '0' && option.dataset.tournamentId !== String(tournamentId);
+            });
+            courtSelect.value = courtId && courtSelect.querySelector(`option[value="${courtId}"]`) ? courtId : '0';
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('editScheduleTimeModal')).show();
+        }
+    </script>
+}

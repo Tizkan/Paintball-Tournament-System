@@ -1,0 +1,34 @@
+﻿@{
+    ViewData["Title"] = "Kết nối Gmail gửi thư";
+    var integration = ViewBag.Integration as Paintball.Web.Models.Entities.GmailIntegration;
+}
+<div class="container py-4" style="max-width:760px">
+    <div class="pb-section-card">
+        <h1 class="h3 text-white">Kết nối Gmail gửi thư</h1>
+        <a asp-controller="Admin" asp-action="Tournaments" class="btn btn-sm btn-pb-secondary mb-3">Quay lại quản lý giải</a>
+        <p class="text-muted">Kết nối một lần bằng Google. Ứng dụng chỉ xin quyền gửi email để gửi thông tin tài khoản BTC và trọng tài.</p>
+        @if (TempData["SuccessMsg"] is string successMessage) { <div class="alert alert-success" role="status">@successMessage</div> }
+        @if (TempData["ErrorMsg"] is string errorMessage) { <div class="alert alert-danger" role="alert">@errorMessage</div> }
+
+        @if (integration != null)
+        {
+            <div class="alert alert-success">Đang kết nối: <strong>@integration.SenderEmail</strong></div>
+            <p class="text-muted">Kết nối lúc @integration.ConnectedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            <form asp-action="Disconnect" method="post">
+                <button type="submit" class="btn btn-outline-danger">Ngắt kết nối Gmail</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-warning">Chưa có Gmail gửi thư được kết nối.</div>
+            @if (ViewBag.OAuthConfigured == true)
+            {
+                <a asp-action="Connect" class="btn btn-pb-primary">Đăng nhập Google và cấp quyền gửi thư</a>
+            }
+            else
+            {
+                <p class="text-muted">Trước hết hãy cấu hình Google OAuth Client ID, Client Secret và Redirect URI bằng User Secrets.</p>
+            }
+        }
+    </div>
+</div>

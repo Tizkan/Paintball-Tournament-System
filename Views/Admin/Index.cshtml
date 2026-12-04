@@ -1,0 +1,45 @@
+@model Paintball.Web.Models.ViewModels.AdminDashboardVM
+@{
+    ViewData["Title"] = "Tổng quan Admin";
+}
+
+@if (TempData["SuccessMsg"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["ErrorMsg"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<section class="pb-section-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <span class="pb-badge-pill">QUẢN TRỊ HỆ THỐNG</span>
+            <h1 class="text-white mt-3">Tổng quan Admin</h1>
+            <p class="text-muted mb-0">Quản lý giải đấu, tài khoản và cấu hình hệ thống.</p>
+        </div>
+        <a asp-action="Tournaments" class="btn btn-pb-primary">Giải đấu và yêu cầu tạo giải</a>
+    </div>
+</section>
+
+@if (ViewBag.DatabaseAvailable == false)
+{
+    <div class="alert alert-warning mt-3" role="status">Chưa kết nối được cơ sở dữ liệu. Các số liệu đang hiển thị là 0.</div>
+}
+
+<div class="row g-3 mt-1">
+    <div class="col-sm-6 col-lg-4"><div class="pb-section-card h-100"><span class="text-muted">Tổng số giải</span><div class="fs-2 fw-bold text-white mt-2">@Model.TotalTournaments</div></div></div>
+    <div class="col-sm-6 col-lg-4"><div class="pb-section-card h-100"><span class="text-muted">Tổng số đội</span><div class="fs-2 fw-bold text-white mt-2">@Model.TotalTeams</div></div></div>
+    <div class="col-sm-6 col-lg-4"><div class="pb-section-card h-100"><span class="text-muted">Tổng số trận</span><div class="fs-2 fw-bold text-white mt-2">@Model.TotalMatches</div></div></div>
+</div>
+
+<section class="pb-section-card mt-3">
+    <h2 class="h4 text-white">Công cụ hệ thống</h2>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <a asp-action="Tournaments" class="btn btn-pb-secondary">Quản lý giải đấu</a>
+        <a asp-action="Users" class="btn btn-pb-secondary">Quản lý tài khoản</a>
+        <a asp-action="Schedules" class="btn btn-pb-secondary">Lịch thi đấu</a>
+        <a asp-action="Courts" class="btn btn-pb-secondary">Quản lý sân</a>
+    </div>
+</section>
