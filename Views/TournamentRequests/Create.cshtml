@@ -1,0 +1,34 @@
+@model Paintball.Web.Models.ViewModels.SubmitTournamentRequestVM
+@using Paintball.Web.Services
+@{ ViewData["Title"] = "Đăng ký tổ chức giải"; }
+<div class="pb-section-card mx-auto" style="max-width:850px">
+<h2 class="text-white fw-bold">Đăng ký tổ chức giải</h2><p class="text-muted">Yêu cầu sẽ được Admin duyệt trước khi tạo giải và tài khoản.</p>
+@if (TempData["SuccessMsg"] != null) { <div class="alert alert-success">@TempData["SuccessMsg"]</div> }
+<form asp-action="Create" method="post" class="pb-request-form"><div asp-validation-summary="ModelOnly" class="text-danger"></div><div class="row g-3">
+<div class="col-md-6"><label asp-for="OrganizerName" class="form-label">Tên người tổ chức</label><input asp-for="OrganizerName" class="form-control"/><span asp-validation-for="OrganizerName" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="OrganizerEmail" class="form-label">Email nhận thông tin tài khoản</label><input asp-for="OrganizerEmail" class="form-control"/><span asp-validation-for="OrganizerEmail" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="OrganizerLoginId" class="form-label">Tên đăng nhập BTC mong muốn</label><input asp-for="OrganizerLoginId" class="form-control"/><span asp-validation-for="OrganizerLoginId" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="TournamentName" class="form-label">Tên giải</label><input asp-for="TournamentName" class="form-control"/><span asp-validation-for="TournamentName" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="Description" class="form-label">Mô tả</label><textarea asp-for="Description" class="form-control"></textarea></div>
+<div class="col-md-6"><label asp-for="RegistrationStart" class="form-label">Mở đăng ký</label><input asp-for="RegistrationStart" type="date" class="form-control"/></div><div class="col-md-6"><label asp-for="RegistrationEnd" class="form-label">Đóng đăng ký</label><input asp-for="RegistrationEnd" type="date" class="form-control"/></div>
+<div class="col-md-4"><label asp-for="MaxTeams" class="form-label">Số đội tối đa</label><input asp-for="MaxTeams" id="requestMaxTeams" class="form-control"/><small class="text-muted">Dự kiến: <strong id="groupPlanPreview">@TournamentPlanner.Create(Model.MaxTeams).GroupCount bảng</strong>. Số bảng được tính tự động.</small></div><div class="col-md-4"><label asp-for="CourtName" class="form-label">Tên sân</label><input asp-for="CourtName" class="form-control"/></div>
+<div class="col-md-6"><label asp-for="Province" class="form-label">Tỉnh/thành</label><input asp-for="Province" class="form-control"/></div><div class="col-md-6"><label asp-for="CourtAddress" class="form-label">Địa chỉ cụ thể</label><input asp-for="CourtAddress" class="form-control"/></div>
+<div class="col-md-4"><label asp-for="PointsWin" class="form-label">Điểm thắng</label><input asp-for="PointsWin" class="form-control"/></div><div class="col-md-4"><label asp-for="PointsDraw" class="form-label">Điểm hòa</label><input asp-for="PointsDraw" class="form-control"/></div><div class="col-md-4"><label asp-for="PointsLoss" class="form-label">Điểm thua</label><input asp-for="PointsLoss" class="form-control"/></div>
+<div class="col-12"><button class="btn btn-pb-primary" type="submit">Gửi yêu cầu</button></div></div></form></div>
+<script>
+    (() => {
+        const input = document.getElementById('requestMaxTeams');
+        const preview = document.getElementById('groupPlanPreview');
+        const groupCount = n => {
+            const valid = [];
+            for (let g = 1; g <= n; g *= 2) if (Math.floor(n / g) >= 3 && Math.ceil(n / g) <= 5) valid.push(g);
+            if (valid.length) return valid.sort((a,b) => Math.abs(n/a-4)-Math.abs(n/b-4) || a-b)[0];
+            for (let g = 1; g <= n; g++) if (Math.floor(n/g) >= 3 && Math.ceil(n/g) <= 5) valid.push(g);
+            return valid.length ? valid.sort((a,b) => Math.abs(n/a-4)-Math.abs(n/b-4) || a-b)[0] : Math.max(1, Math.ceil(n/5));
+        };
+        input?.addEventListener('input', () => {
+            const count = Math.max(2, Math.min(64, Number.parseInt(input.value, 10) || 2));
+            preview.textContent = `${groupCount(count)} bảng`;
+        });
+    })();
+</script>
