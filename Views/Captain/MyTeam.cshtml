@@ -1,0 +1,258 @@
+@model Paintball.Web.Models.ViewModels.CaptainDashboardVM
+@{
+    ViewData["Title"] = "Quản lý Đội Tuyển";
+}
+
+<!-- Flash Alerts -->
+@if (TempData["SuccessMsg"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10B981;">
+        @TempData["SuccessMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMsg"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #EF4444;">
+        @TempData["ErrorMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">HỒ SƠ ĐỘI TUYỂN CỦA TÔI</h2>
+        <p class="text-muted small mb-0" style="color: #94A3B8 !important;">Quản lý thông tin đội hình, danh sách vận động viên và đăng ký thi đấu</p>
+    </div>
+    <div class="pb-badge-pill mb-0">
+        VAI TRÒ: ĐỘI TRƯỞNG
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thông tin tổng quan đội tuyển -->
+    <div class="col-lg-5">
+        <div class="pb-section-card">
+            <div class="pb-section-header mb-4">
+                <div class="pb-section-title">
+                    <span style="color: #FF5A1F;">●</span> THÔNG TIN ĐỘI
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="pb-status-badge">ĐÃ XÁC THỰC</span>
+                    <button type="button" class="btn btn-sm btn-pb-secondary py-1 px-2" style="font-size:0.75rem;" data-bs-toggle="modal" data-bs-target="#editTeamModal">
+                        Chỉnh sửa
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-center py-3">
+                <div class="pb-team-avatar avatar-orange mx-auto mb-3" style="width: 72px; height: 72px; font-size: 1.5rem;">
+                    @Model.TeamCode
+                </div>
+                <h3 class="fw-bold text-white mb-1">@Model.TeamName</h3>
+                <span class="small" style="color: #94A3B8;">Đội trưởng đại diện: <strong class="text-white">@Model.CaptainName</strong></span>
+            </div>
+
+            <div class="p-3 rounded-3 my-4" style="background: #161F33; border: 1px solid rgba(255, 255, 255, 0.05);">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="small" style="color: #94A3B8;">Số điện thoại / Liên hệ</span>
+                    <span class="text-white small fw-semibold">@(string.IsNullOrEmpty(Model.Contact) ? "Chưa cung cấp" : Model.Contact)</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="small" style="color: #94A3B8;">Số lượng thành viên</span>
+                    <span class="pb-stat-points small">@Model.Athletes.Count vận động viên</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="small" style="color: #94A3B8;">Quy định đội hình</span>
+                    <span class="text-success small fw-semibold">Đủ điều kiện (Tối thiểu 5 VĐV)</span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a asp-action="Tournaments" class="btn btn-pb-primary flex-grow-1">Đăng Ký Giải Đấu</a>
+                <a asp-action="MyMatches" class="btn btn-pb-secondary">Xem Lịch Đấu</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Danh sách VĐV & Thêm VĐV -->
+    <div class="col-lg-7">
+        <div class="pb-section-card">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="pb-section-title">
+                    <span style="color: #FF5A1F;">●</span> DANH SÁCH VẬN ĐỘNG VIÊN (@Model.Athletes.Count)
+                </div>
+                <button type="button" class="btn btn-sm btn-pb-primary" data-bs-toggle="modal" data-bs-target="#addAthleteModal">
+                    + Thêm Thành Viên
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-dark table-borderless align-middle mb-0" style="background: transparent;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94A3B8; font-size: 0.8rem; text-transform: uppercase;">
+                            <th style="width: 50px;">STT</th>
+                            <th>Họ và tên</th>
+                            <th>Liên hệ</th>
+                            <th>Vai trò</th>
+                            <th style="width: 100px;" class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Athletes.Any())
+                        {
+                            int stt = 1;
+                            foreach (var athlete in Model.Athletes)
+                            {
+                                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+                                    <td class="text-muted small">@stt</td>
+                                    <td>
+                                        <span class="fw-bold text-white">@athlete.FullName</span>
+                                    </td>
+                                    <td class="small" style="color: #94A3B8;">@(string.IsNullOrEmpty(athlete.Contact) ? "—" : athlete.Contact)</td>
+                                    <td>
+                                        @if (stt == 1)
+                                        {
+                                            <span class="badge" style="background-color: rgba(255, 90, 31, 0.2); color: #FF7A45; border: 1px solid rgba(255, 90, 31, 0.3);">Đội trưởng</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge" style="background-color: #172036; color: #94A3B8;">Thành viên</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-info pb-icon-action"
+                                                    title="Chỉnh sửa"
+                                                    onclick="openEditAthlete(@athlete.Id, '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(athlete.FullName))', '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(athlete.Contact ?? ""))')">
+                                                <svg aria-hidden="true"><use href="#pb-icon-edit"></use></svg>
+                                            </button>
+                                            @if (stt > 1)
+                                            {
+                                                <form asp-action="DeleteAthlete" method="post" class="d-inline" data-confirm="Bạn có chắc chắn muốn xóa thành viên này?">
+                                                    <input type="hidden" name="id" value="@athlete.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger pb-icon-action" style="font-size:0;" title="Xóa thành viên" aria-label="Xóa thành viên">
+                                                        <svg aria-hidden="true"><use href="#pb-icon-trash"></use></svg>
+                                                        ✕
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                                stt++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted small">Chưa có vận động viên nào. Vui lòng thêm thành viên vào đội hình.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm Vận Động Viên -->
+<div class="modal fade" id="addAthleteModal" tabindex="-1" aria-labelledby="addAthleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold" id="addAthleteModalLabel">Thêm Vận Động Viên</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="AddAthlete" method="post">
+                <input type="hidden" name="TeamId" value="@(Model.TeamId ?? 1)" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Họ và tên VĐV <span class="text-danger">*</span></label>
+                        <input name="FullName" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" placeholder="Nhập tên vận động viên" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Số điện thoại / Liên hệ</label>
+                        <input name="Contact" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" placeholder="09xxxxxxxx" />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Lưu Vận Động Viên</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chỉnh Sửa Thông Tin Đội Tuyển -->
+<div class="modal fade" id="editTeamModal" tabindex="-1" aria-labelledby="editTeamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold" id="editTeamModalLabel">Chỉnh Sửa Thông Tin Đội Tuyển</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="EditTeam" method="post">
+                <input type="hidden" name="TeamId" value="@(Model.TeamId ?? 0)" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Tên đội tuyển <span class="text-danger">*</span></label>
+                        <input name="Name" value="@Model.TeamName" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Thông tin liên hệ / SĐT</label>
+                        <input name="Contact" value="@Model.Contact" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" placeholder="Email hoặc số điện thoại liên hệ" />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Lưu Thay Đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chỉnh Sửa Vận Động Viên -->
+<div class="modal fade" id="editAthleteModal" tabindex="-1" aria-labelledby="editAthleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold" id="editAthleteModalLabel">Chỉnh Sửa Thông Tin Thành Viên</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="EditAthlete" method="post">
+                <input type="hidden" name="Id" id="editAthleteId" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Họ và tên VĐV <span class="text-danger">*</span></label>
+                        <input name="FullName" id="editAthleteFullName" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Số điện thoại / Liên hệ</label>
+                        <input name="Contact" id="editAthleteContact" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" placeholder="09xxxxxxxx" />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Lưu Thay Đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openEditAthlete(id, fullName, contact) {
+            document.getElementById('editAthleteId').value = id;
+            document.getElementById('editAthleteFullName').value = fullName;
+            document.getElementById('editAthleteContact').value = contact;
+            var modal = new bootstrap.Modal(document.getElementById('editAthleteModal'));
+            modal.show();
+        }
+    </script>
+}

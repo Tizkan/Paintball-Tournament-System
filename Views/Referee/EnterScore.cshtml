@@ -1,0 +1,105 @@
+@model Paintball.Web.Models.ViewModels.EnterScoreVM
+@{
+    ViewData["Title"] = "Nhập Điểm Trận Đấu";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="pb-section-card p-4">
+            @if (TempData["ErrorMsg"] != null)
+            {
+                <div class="alert alert-danger">@TempData["ErrorMsg"]</div>
+            }
+            @if (Model.IsFinal)
+            {
+                <div class="alert alert-success">BTC đã duyệt và công bố kết quả. Biên bản đã khóa, không thể chỉnh sửa.</div>
+            }
+            else if (Model.IsPendingApproval)
+            {
+                <div class="alert alert-warning">Kết quả đang chờ BTC giải duyệt. Bạn chỉ có thể sửa nếu BTC trả kết quả về.</div>
+            }
+            <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-3" style="border-color: rgba(255, 255, 255, 0.08) !important;">
+                <div>
+                    <h3 class="fw-bold text-white mb-1">BIÊN BẢN TRẬN ĐẤU</h3>
+                    <p class="small mb-0" style="color: #94A3B8;">@Model.GroupName • @Model.CourtName (@Model.TimeSlotString)</p>
+                </div>
+                <div class="pb-badge-pill mb-0">
+                    TRỌNG TÀI CHÍNH
+                </div>
+            </div>
+
+            <!-- VS Preview Box -->
+            <div class="pb-match-box mb-4">
+                <div class="pb-team-col">
+                    <div class="pb-team-avatar avatar-orange">
+                        @Model.TeamACode
+                    </div>
+                    <div class="pb-team-name">@Model.TeamAName</div>
+                </div>
+
+                <div class="pb-score-center">
+                    <span class="fs-4 fw-bold text-muted">VS</span>
+                </div>
+
+                <div class="pb-team-col right">
+                    <div class="pb-team-name">@Model.TeamBName</div>
+                    <div class="pb-team-avatar avatar-blue">
+                        @Model.TeamBCode
+                    </div>
+                </div>
+            </div>
+
+            <form asp-action="EnterScore" method="post" data-confirm-selector="#submitForApproval" data-confirm-when-checked="Gửi kết quả này cho BTC giải phê duyệt? Điểm chưa được công bố cho đến khi BTC duyệt.">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <input type="hidden" asp-for="MatchId" />
+                <input type="hidden" asp-for="TeamAName" />
+                <input type="hidden" asp-for="TeamBName" />
+                <input type="hidden" asp-for="TeamACode" />
+                <input type="hidden" asp-for="TeamBCode" />
+                <input type="hidden" asp-for="GroupName" />
+                <input type="hidden" asp-for="CourtName" />
+                <input type="hidden" asp-for="TimeSlotString" />
+
+                <div class="row g-4 mb-4">
+                    <!-- Điểm Đội A -->
+                    <div class="col-6">
+                        <label asp-for="ScoreA" class="form-label small" style="color: #FF7A45;">Số ván thắng - @Model.TeamAName</label>
+                        <input asp-for="ScoreA" type="number" min="0" max="99" readonly="@(!Model.CanEdit)" class="form-control text-center fw-bold fs-3" style="background: #172036; border: 1px solid #243048; color: #fff; height: 60px;" />
+                        <span asp-validation-for="ScoreA" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Điểm Đội B -->
+                    <div class="col-6">
+                        <label asp-for="ScoreB" class="form-label small" style="color: #38BDF8;">Số ván thắng - @Model.TeamBName</label>
+                        <input asp-for="ScoreB" type="number" min="0" max="99" readonly="@(!Model.CanEdit)" class="form-control text-center fw-bold fs-3" style="background: #172036; border: 1px solid #243048; color: #fff; height: 60px;" />
+                        <span asp-validation-for="ScoreB" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <!-- Checkbox xác nhận Final -->
+                @if (Model.CanEdit)
+                {
+                    <div class="form-check p-3 rounded-3 mb-4" style="background: #161F33; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        <input asp-for="SubmitForApproval" class="form-check-input ms-0 me-3" type="checkbox" id="submitForApproval" style="width: 20px; height: 20px;" />
+                        <label class="form-check-label text-white small" for="submitForApproval">
+                            <strong>Gửi BTC giải phê duyệt để công bố điểm</strong>
+                            <div class="text-muted" style="font-size: 0.8rem;">Điểm chỉ được công bố và tính vào bảng xếp hạng sau khi BTC duyệt.</div>
+                        </label>
+                    </div>
+                }
+
+                <div class="d-flex gap-3">
+                    <a asp-action="MyMatches" class="btn btn-pb-secondary flex-grow-1">Hủy Bỏ</a>
+                    @if (Model.CanEdit)
+                    {
+                        <button type="submit" class="btn btn-pb-primary flex-grow-1">Lưu kết quả</button>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
