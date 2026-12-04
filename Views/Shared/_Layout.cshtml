@@ -2,10 +2,7 @@
     var controllerName = ViewContext.RouteData.Values["Controller"]?.ToString();
     var actionName = ViewContext.RouteData.Values["Action"]?.ToString();
     var isPublicLanding = controllerName == "Home" && actionName == "Index";
-    var showPaintballVideo = (controllerName == "Home" && actionName == "Index")
-        || (controllerName == "Public" && (actionName == "Index" || actionName == "Standings"))
-        || controllerName == "Schedules"
-        || controllerName == "Teams";
+    var showPaintballVideo = true;
 }
 <!DOCTYPE html>
 <html lang="vi">
