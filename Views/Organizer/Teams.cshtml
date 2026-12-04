@@ -1,0 +1,196 @@
+@model Paintball.Web.Models.Entities.Tournament
+@using Paintball.Web.Models.Entities
+@using Paintball.Web.Models.Enums
+@{
+    ViewData["Title"] = "Đội đăng ký & thành viên";
+    var registrations = ViewBag.Registrations as List<Registration> ?? new();
+    var teamGroups = ViewBag.TeamGroups as Dictionary<long, string> ?? new();
+
+    var approvedCount = registrations.Count(r => r.Status == RegistrationStatus.Approved);
+    var pendingCount = registrations.Count(r => r.Status == RegistrationStatus.Pending);
+    var rejectedCount = registrations.Count(r => r.Status == RegistrationStatus.Rejected);
+
+    string TeamCode(Team t) => t.Name.Length >= 3 ? t.Name[..3].ToUpper() : t.Name.ToUpper();
+    string StatusText(RegistrationStatus s) => s switch
+    {
+        RegistrationStatus.Approved => "ĐÃ DUYỆT",
+        RegistrationStatus.Pending => "CHỜ DUYỆT",
+        RegistrationStatus.Rejected => "ĐÃ TỪ CHỐI",
+        _ => s.ToString()
+    };
+}
+
+<partial name="_FlashAlerts" />
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+        <span class="pb-badge-pill mb-2">QUẢN LÝ ĐỘI TUYỂN</span>
+        <h1 class="h2 fw-black text-white mb-1">@Model.Name</h1>
+        <p class="mb-0 small" style="color: #94A3B8;">Xét duyệt hồ sơ đăng ký, tự động bốc thăm vào bảng đấu và quản lý danh sách vận động viên.</p>
+    </div>
+    <span class="pb-badge-pill">Giới hạn giải: @approvedCount / @Model.MaxTeams đội</span>
+</div>
+
+<!-- KPI Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon blue">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value">@registrations.Count</div>
+                <div class="pb-kpi-label">Tổng hồ sơ đăng ký</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon green">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value">@approvedCount</div>
+                <div class="pb-kpi-label">Đã duyệt vào bảng</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon amber">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value">@pendingCount</div>
+                <div class="pb-kpi-label">Đang chờ duyệt</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="pb-kpi-card">
+            <div class="pb-kpi-icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg>
+            </div>
+            <div>
+                <div class="pb-kpi-value">@rejectedCount</div>
+                <div class="pb-kpi-label">Đã từ chối</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Team List Card -->
+<section class="pb-section-card">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <h2 class="h4 fw-bold text-white mb-0">DANH SÁCH ĐỘI ĐĂNG KÝ (@registrations.Count)</h2>
+        @if (registrations.Any())
+        {
+            <div class="d-flex flex-wrap gap-2">
+                <input id="teamSearch" type="search" class="form-control form-control-sm" placeholder="Tìm theo tên đội..." style="background: #172036; border: 1px solid #243048; color: #fff; min-width: 190px;" />
+                <select id="teamStatusFilter" class="form-select form-select-sm" style="background: #172036; border: 1px solid #243048; color: #fff; width: auto; min-width: 150px;">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Pending">Chờ duyệt</option>
+                    <option value="Approved">Đã duyệt</option>
+                    <option value="Rejected">Đã từ chối</option>
+                </select>
+            </div>
+        }
+    </div>
+
+    @if (!registrations.Any())
+    {
+        <div class="text-center py-5 rounded-4" style="background: rgba(22, 31, 51, 0.55); border: 1px dashed rgba(255,255,255,0.08); color: #94A3B8;">
+            <div class="fw-semibold text-white mb-1">Chưa có đội nào đăng ký giải đấu này</div>
+            <div class="small">Các hồ sơ đăng ký từ đội trưởng sẽ hiển thị tại đây để bạn xét duyệt.</div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3" id="teamCardsGrid">
+            @foreach (var reg in registrations)
+            {
+                var badgeStyle = reg.Status switch
+                {
+                    RegistrationStatus.Approved => "",
+                    RegistrationStatus.Pending => "background: rgba(245, 158, 11, 0.15); color: #FBBF24; border-color: rgba(245, 158, 11, 0.35);",
+                    _ => "background: rgba(239, 68, 68, 0.15); color: #EF4444; border-color: rgba(239, 68, 68, 0.35);"
+                };
+                <div class="col-lg-6 pb-team-reg-item" data-name="@reg.Team.Name.ToLowerInvariant()" data-status="@reg.Status">
+                    <article class="p-3 p-md-4 rounded-4 h-100 d-flex flex-column justify-content-between gap-3" style="background: #141D30; border: 1px solid rgba(255, 255, 255, 0.08);">
+                        <div class="d-flex align-items-start justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-3" style="min-width: 0;">
+                                <div class="pb-team-avatar @(reg.Status == RegistrationStatus.Approved ? "avatar-orange" : "avatar-blue") flex-shrink-0">
+                                    @TeamCode(reg.Team)
+                                </div>
+                                <div style="min-width: 0;">
+                                    <h3 class="h5 fw-bold text-white mb-1 text-truncate">@reg.Team.Name</h3>
+                                    <div class="small" style="color: #94A3B8;">
+                                        <span>@reg.Team.Athletes.Count thành viên</span>
+                                        @if (teamGroups.TryGetValue(reg.TeamId, out var groupName))
+                                        {
+                                            <span> • <strong style="color: #FF7A45;">@groupName</strong></span>
+                                        }
+                                        else if (reg.Status == RegistrationStatus.Pending)
+                                        {
+                                            <span> • Chờ bốc bảng</span>
+                                        }
+                                    </div>
+                                    <div class="small mt-1" style="color: #64748B;">
+                                        Đăng ký: @reg.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="pb-status-badge flex-shrink-0" style="@badgeStyle">@StatusText(reg.Status)</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                            <a asp-action="TeamDetails" asp-route-id="@reg.Id" class="btn btn-sm btn-pb-secondary px-3">
+                                Chi tiết &amp; Thành viên →
+                            </a>
+
+                            @if (reg.Status == RegistrationStatus.Pending)
+                            {
+                                <div class="d-flex gap-2">
+                                    <form asp-action="DecideRegistration" method="post" data-confirm="Duyệt đội @reg.Team.Name vào giải và tự động bốc vào bảng?">
+                                        <input type="hidden" name="id" value="@reg.Id" />
+                                        <input type="hidden" name="approve" value="true" />
+                                        <button type="submit" class="btn btn-sm btn-success px-3">Duyệt đội</button>
+                                    </form>
+                                    <form asp-action="DecideRegistration" method="post" data-confirm="Từ chối hồ sơ đội @reg.Team.Name?">
+                                        <input type="hidden" name="id" value="@reg.Id" />
+                                        <input type="hidden" name="approve" value="false" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger px-3">Từ chối</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const searchInput = document.getElementById('teamSearch');
+            const statusFilter = document.getElementById('teamStatusFilter');
+            const items = document.querySelectorAll('.pb-team-reg-item');
+            if (!searchInput || !statusFilter || !items.length) return;
+
+            const applyFilter = () => {
+                const q = searchInput.value.trim().toLowerCase();
+                const s = statusFilter.value;
+                items.forEach(item => {
+                    const matchName = !q || (item.dataset.name || '').includes(q);
+                    const matchStatus = !s || item.dataset.status === s;
+                    item.style.display = (matchName && matchStatus) ? '' : 'none';
+                });
+            };
+
+            searchInput.addEventListener('input', applyFilter);
+            statusFilter.addEventListener('change', applyFilter);
+        })();
+    </script>
+}
