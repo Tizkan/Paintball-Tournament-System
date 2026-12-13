@@ -1,6 +1,6 @@
 using Paintball.Web.Models.Entities;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Domain;
 public class TimeSlotOverlapTests
 {
     [Fact] public void Overlaps_when_same_day_and_times_intersect()

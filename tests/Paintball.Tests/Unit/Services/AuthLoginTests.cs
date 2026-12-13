@@ -5,7 +5,7 @@ using Paintball.Web.Models.Entities;
 using Paintball.Web.Models.ViewModels;
 using Paintball.Web.Services;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Services;
 public class AuthLoginTests
 {
     private static (AppDbContext Db, AuthService Service) Create() { var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options); return (db, new AuthService(db, new PasswordHasher<UserAccount>())); }
