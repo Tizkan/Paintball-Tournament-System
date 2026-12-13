@@ -8,7 +8,7 @@ using Paintball.Web.Controllers;
 using Paintball.Web.Data;
 using Xunit;
 
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Controllers;
 
 public class GmailOAuthControllerTests
 {
