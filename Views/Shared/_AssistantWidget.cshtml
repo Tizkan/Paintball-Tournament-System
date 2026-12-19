@@ -1,0 +1,51 @@
+<div id="pbAiWidget" class="pb-ai-widget" data-endpoint="@Url.Action("Ask", "Assistant")">
+    <button type="button" id="pbAiToggle" class="pb-ai-fab" aria-expanded="false" aria-controls="pbAiPanel" aria-label="Mở Trợ lý ảo AI Paintball">
+        <span class="pb-ai-fab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
+                <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
+            </svg>
+        </span>
+        <span class="pb-ai-fab-label">Trợ lý AI</span>
+    </button>
+
+    <section id="pbAiPanel" class="pb-ai-panel" aria-hidden="true" aria-label="Khung trò chuyện Trợ lý ảo AI">
+        <header class="pb-ai-header">
+            <div class="d-flex align-items-center gap-2">
+                <div class="pb-ai-avatar" aria-hidden="true">AI</div>
+                <div>
+                    <div class="pb-ai-title">Trợ lý Paintball AI</div>
+                    <div class="pb-ai-status">
+                        <span class="pb-ai-online-dot" aria-hidden="true"></span>
+                        Hỗ trợ giải đấu &amp; chuyển tiếp CSND
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <button type="button" id="pbAiReset" class="pb-ai-icon-btn" title="Làm mới hội thoại" aria-label="Làm mới hội thoại">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+                <button type="button" id="pbAiClose" class="pb-ai-icon-btn" title="Đóng" aria-label="Đóng khung chat">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div id="pbAiMessages" class="pb-ai-messages" role="log" aria-live="polite"></div>
+
+        <div class="pb-ai-suggestions" id="pbAiSuggestions">
+            <button type="button" class="pb-ai-chip" data-prompt="Thông tin giải đấu hiện tại">Giải đấu hiện tại</button>
+            <button type="button" class="pb-ai-chip" data-prompt="Cách đăng ký đội tham gia giải">Đăng ký đội</button>
+            <button type="button" class="pb-ai-chip" data-prompt="16 đội thì chia mấy bảng và bao nhiêu trận?">16 đội chia bảng</button>
+            <button type="button" class="pb-ai-chip" data-prompt="Thể thức 3v3, 5v5 và trang bị Paintball cho người mới">Paintball người mới</button>
+            <button type="button" class="pb-ai-chip" data-prompt="Tôi muốn liên hệ bộ phận CSND">Liên hệ CSND</button>
+        </div>
+
+        <form id="pbAiForm" class="pb-ai-input-bar" autocomplete="off">
+            <input id="pbAiInput" type="text" class="pb-ai-input" maxlength="1000" placeholder="Hỏi về giải đấu, lịch, luật, đăng ký..." aria-label="Nhập câu hỏi cho trợ lý AI" required />
+            <button type="submit" id="pbAiSend" class="pb-ai-send" aria-label="Gửi câu hỏi">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            </button>
+        </form>
+    </section>
+</div>
