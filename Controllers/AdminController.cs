@@ -182,6 +182,21 @@ public class AdminController : Controller
             TempData["ErrorMsg"] = "Thông tin giải đấu không hợp lệ.";
             return RedirectToAction(nameof(Tournaments));
         }
+        if (vm.RegistrationEnd <= vm.RegistrationStart)
+        {
+            TempData["ErrorMsg"] = "Ngày kết thúc đăng ký phải sau ngày bắt đầu.";
+            return RedirectToAction(nameof(Tournaments));
+        }
+        if (vm.PointsWin <= vm.PointsDraw || vm.PointsDraw < vm.PointsLoss)
+        {
+            TempData["ErrorMsg"] = "Thứ tự điểm cần là thắng > hòa ≥ thua.";
+            return RedirectToAction(nameof(Tournaments));
+        }
+        if (vm.MaxTeams < 2)
+        {
+            TempData["ErrorMsg"] = "Số đội tối đa phải từ 2 trở lên.";
+            return RedirectToAction(nameof(Tournaments));
+        }
 
         try
         {
@@ -457,6 +472,11 @@ public class AdminController : Controller
                 var user = await _db.Users.FindAsync(id);
                 if (user != null)
                 {
+                    if (user.LoginId.Equals("admin", StringComparison.OrdinalIgnoreCase))
+                    {
+                        TempData["ErrorMsg"] = "Không thể khóa tài khoản admin mặc định.";
+                        return RedirectToAction(nameof(Users));
+                    }
                     if (user.Status == AccountStatus.Active) user.Lock();
                     else user.Unlock();
                     await _db.SaveChangesAsync();
@@ -784,6 +804,11 @@ public class AdminController : Controller
                 var match = await _db.Matches.FindAsync(id);
                 if (match != null)
                 {
+                    if (!match.Published && (!match.SlotId.HasValue || !match.MainRefereeId.HasValue))
+                    {
+                        TempData["ErrorMsg"] = "Không thể công bố trận đấu khi chưa xếp sân/giờ và phân công trọng tài chính.";
+                        return RedirectToAction(nameof(Schedules));
+                    }
                     match.Published = !match.Published;
                     await _db.SaveChangesAsync();
                     TempData["SuccessMsg"] = match.Published ? "Đã công bố trận đấu lên lịch thi đấu." : "Đã ẩn trận đấu khỏi lịch công khai.";

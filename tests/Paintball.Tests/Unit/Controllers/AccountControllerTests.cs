@@ -7,7 +7,7 @@ using Paintball.Web.Data;
 using Paintball.Web.Models.Entities;
 using Paintball.Web.Services;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Controllers;
 public class AccountControllerTests
 {
     private static AccountController Controller()

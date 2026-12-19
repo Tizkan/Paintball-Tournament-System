@@ -1,6 +1,6 @@
 using Paintball.Web.Models.Entities;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Domain;
 public class TournamentConfigurationTests
 {
     [Fact] public void Full_when_registered_count_reaches_limit() => Assert.True(new Tournament { MaxTeams = 4 }.IsFull(4));

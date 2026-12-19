@@ -1,6 +1,6 @@
 using Paintball.Web.Services;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Domain;
 public class TournamentPlannerBalancedGroupsTests
 {
     [Fact] public void Creates_four_balanced_groups_for_sixteen_teams()
