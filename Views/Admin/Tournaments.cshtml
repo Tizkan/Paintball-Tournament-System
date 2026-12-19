@@ -1,0 +1,302 @@
+@model List<Paintball.Web.Models.ViewModels.AdminTournamentItemVM>
+@{
+    ViewData["Title"] = "Quản Lý Giải Đấu";
+    var tournamentRequests = ViewBag.TournamentRequests as List<Paintball.Web.Models.Entities.TournamentRequest> ?? new();
+    var pendingRequests = tournamentRequests.Where(r => r.Status == Paintball.Web.Models.Enums.TournamentRequestStatus.Pending).ToList();
+    var gmailSenderEmail = ViewBag.GmailSenderEmail as string;
+}
+
+<!-- Flash Alerts -->
+@if (TempData["SuccessMsg"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10B981;">
+        @TempData["SuccessMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMsg"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #EF4444;">
+        @TempData["ErrorMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold text-white mb-1">Giải đấu và yêu cầu tạo giải</h1>
+        <p class="text-muted small mb-0">Xem thông tin, chỉnh sửa hoặc xóa giải; duyệt yêu cầu tổ chức giải từ BTC.</p>
+    </div>
+</div>
+
+<section class="pb-section-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <div>
+            <h3 class="h4 text-white mb-1">Yêu cầu tạo giải từ BTC <span class="badge bg-warning text-dark">@pendingRequests.Count chờ duyệt</span></h3>
+            <p class="text-muted mb-0">Duyệt yêu cầu tại đây để tạo giải và cấp tài khoản BTC, trọng tài.</p>
+        </div>
+        <a asp-controller="GmailOAuth" asp-action="Index" class="btn btn-pb-secondary">Cấu hình Gmail gửi tài khoản</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(gmailSenderEmail))
+    {
+        <p class="small text-success">Gmail đang kết nối: @gmailSenderEmail</p>
+    }
+    else
+    {
+        <p class="small text-warning">Chưa kết nối Gmail. Hãy cấu hình trước khi duyệt yêu cầu để gửi tài khoản.</p>
+    }
+    @if (!pendingRequests.Any())
+    {
+        <p class="text-muted mb-0">Hiện không có yêu cầu tạo giải đang chờ.</p>
+    }
+    @foreach (var request in pendingRequests)
+    {
+        <article class="p-3 mt-3 rounded" style="background:#161F33;border:1px solid #29364d">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <h4 class="h5 text-white mb-0">@request.TournamentName</h4>
+                <span class="small text-muted">Gửi lúc @request.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+            <p class="text-muted mt-2 mb-1">Người tổ chức: @request.OrganizerName · @request.OrganizerEmail · Tên đăng nhập BTC: @request.OrganizerLoginId</p>
+            <p class="text-muted mb-3">Sân: @request.CourtName · @request.CourtAddress, @request.Province · @request.MaxTeams đội · @Paintball.Web.Services.TournamentPlanner.Create(request.MaxTeams).GroupCount bảng dự kiến · @request.RegistrationStart.ToString("dd/MM/yyyy") – @request.RegistrationEnd.ToString("dd/MM/yyyy")</p>
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-action="ApproveTournamentRequest" method="post" data-confirm="Duyệt yêu cầu này, tạo giải và gửi tài khoản qua email @request.OrganizerEmail?">
+                    <input type="hidden" name="id" value="@request.Id" />
+                    <button class="btn btn-success" type="submit" disabled="@(string.IsNullOrWhiteSpace(gmailSenderEmail))">Duyệt, tạo giải và gửi email</button>
+                </form>
+                <form asp-action="RejectTournamentRequest" method="post" data-confirm="Từ chối yêu cầu tạo giải này?">
+                    <input type="hidden" name="id" value="@request.Id" />
+                    <button class="btn btn-outline-danger" type="submit">Từ chối</button>
+                </form>
+            </div>
+        </article>
+    }
+</section>
+
+<!-- Tournament List -->
+<div class="d-flex align-items-center gap-3 mb-3">
+    <input type="search" class="form-control" data-list-search="#tournamentCards" placeholder="Tìm theo tên giải đấu hoặc trạng thái..." aria-label="Tìm giải đấu" style="max-width: 480px; background:#172036; border:1px solid #243048; color:#fff;" />
+    <span class="small text-muted" data-search-count>@Model.Count / @Model.Count</span>
+</div>
+<div class="row g-4" id="tournamentCards">
+    @if (!Model.Any())
+    {
+        <div class="col-12"><div class="pb-section-card text-muted">Chưa có giải nào được tạo.</div></div>
+    }
+    @foreach (var tour in Model)
+    {
+        var statusLabel = tour.Status switch
+        {
+            "Preparing" => "ĐANG CHUẨN BỊ",
+            "RegistrationOpen" => "ĐANG MỞ ĐĂNG KÝ",
+            "TeamsLocked" => "ĐÃ CHỐT ĐỘI",
+            "GroupsDrawn" => "ĐÃ CHIA BẢNG",
+            "SchedulePublished" => "ĐANG DIỄN RA",
+            "Finished" => "ĐÃ KẾT THÚC",
+            _ => tour.Status
+        };
+        <div class="col-lg-6" data-search-item>
+            <div class="pb-section-card d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="pb-status-badge @(tour.Status == "RegistrationOpen" || tour.Status == "SchedulePublished" ? "" : "badge-upcoming")">@statusLabel</span>
+                        <span class="small" style="color: #94A3B8;">Quy mô: <strong class="text-white">@tour.GroupCount Bảng đấu</strong></span>
+                    </div>
+
+                    <h4 class="fw-bold text-white mb-2">@tour.Name</h4>
+
+                    <div class="p-3 rounded-3 my-3" style="background: #161F33; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="small" style="color: #94A3B8;">Thời gian đăng ký</span>
+                            <span class="text-white small fw-semibold">@tour.RegistrationStart.ToString("dd/MM") - @tour.RegistrationEnd.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="small" style="color: #94A3B8;">Đội đã đăng ký / Sức chứa</span>
+                            <span class="small text-white">
+                                <span class="pb-stat-points">@tour.RegisteredTeams</span> / @tour.MaxTeams Đội
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <span class="small" style="color: #94A3B8;">Thể thức bảng · Điểm thắng/hòa/thua</span>
+                            <span class="small text-white">@tour.GroupCount bảng · @tour.PointsWin / @tour.PointsDraw / @tour.PointsLoss</span>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(tour.Description))
+                    {
+                        <p class="small text-muted">@tour.Description</p>
+                    }
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button"
+                            class="btn btn-pb-secondary"
+                            onclick="openEditTournament(@tour.Id, '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(tour.Name))', '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(tour.Description ?? ""))', '@tour.RegistrationStart.ToString("yyyy-MM-dd")', '@tour.RegistrationEnd.ToString("yyyy-MM-dd")', @tour.MaxTeams, '@tour.Status', @tour.PointsWin, @tour.PointsDraw, @tour.PointsLoss)">
+                        Sửa
+                    </button>
+                    <form asp-action="DeleteTournament" method="post" class="d-inline" data-confirm="Xóa giải này cùng đội đăng ký, lịch và kết quả? Tài khoản BTC/trọng tài của giải cũng sẽ bị xóa. Hồ sơ đội và thành viên vẫn được giữ.">
+                        <input type="hidden" name="id" value="@tour.Id" />
+                        <button type="submit" class="btn btn-outline-danger h-100">Xóa</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal Chỉnh Sửa Giải Đấu -->
+<div class="modal fade" id="editTourModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold">Chỉnh Sửa Giải Đấu</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="EditTournament" method="post">
+                <input type="hidden" name="Id" id="editTourId" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Tên giải đấu <span class="text-danger">*</span></label>
+                        <input name="Name" id="editTourName" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Mô tả thể thức thi đấu</label>
+                        <textarea name="Description" id="editTourDesc" rows="2" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;"></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Ngày mở đăng ký</label>
+                            <input name="RegistrationStart" id="editTourStart" type="date" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Ngày đóng đăng ký</label>
+                            <input name="RegistrationEnd" id="editTourEnd" type="date" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" style="color: #FF7A45;">Trạng thái</label>
+                            <select name="Status" id="editTourStatus" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;">
+                                <option value="Preparing">Đang chuẩn bị</option>
+                                <option value="RegistrationOpen">Mở đăng ký</option>
+                                <option value="TeamsLocked">Đã khóa đội</option>
+                                <option value="GroupsDrawn">Đã bốc thăm</option>
+                                <option value="SchedulePublished">Đã công bố lịch</option>
+                                <option value="Finished">Đã kết thúc</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small" style="color: #FF7A45;">Số đội tối đa (N)</label>
+                            <input name="MaxTeams" id="editTourMaxTeams" type="number" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" min="2" max="64" oninput="updateTourFormula('edit')" />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end"><p class="text-muted mb-2">Số bảng được hệ thống tự tính từ số đội tối đa.</p></div>
+                    </div>
+
+                    <div id="editFormulaBox" class="p-3 rounded-3 mb-3" style="background: #161F33; border: 1px solid rgba(255, 90, 31, 0.25);">
+                        <div class="small fw-bold mb-2" style="color: #FF7A45;">DỰ TOÁN TỰ ĐỘNG THEO CÔNG THỨC CHUẨN</div>
+                        <div class="row g-2 small" id="editFormulaContent"></div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-4">
+                            <label class="form-label small" style="color: #FF7A45;">Điểm Thắng</label>
+                            <input name="PointsWin" id="editTourWin" type="number" class="form-control text-center" style="background: #172036; border: 1px solid #243048; color: #fff;" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small" style="color: #FF7A45;">Điểm Hòa</label>
+                            <input name="PointsDraw" id="editTourDraw" type="number" class="form-control text-center" style="background: #172036; border: 1px solid #243048; color: #fff;" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small" style="color: #FF7A45;">Điểm Thua</label>
+                            <input name="PointsLoss" id="editTourLoss" type="number" class="form-control text-center" style="background: #172036; border: 1px solid #243048; color: #fff;" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Lưu Thay Đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function calcGroupCount(n) {
+            const powersOfTwo = [];
+            for (let g = 1; g <= n; g *= 2) {
+                const smallest = Math.floor(n / g);
+                const largest = Math.ceil(n / g);
+                if (smallest >= 3 && largest <= 5) powersOfTwo.push(g);
+            }
+            if (powersOfTwo.length) {
+                return powersOfTwo.sort((a, b) => Math.abs(n / a - 4) - Math.abs(n / b - 4) || a - b)[0];
+            }
+
+            const balanced = [];
+            for (let g = 1; g <= n; g++) {
+                if (Math.floor(n / g) >= 3 && Math.ceil(n / g) <= 5) balanced.push(g);
+            }
+            if (balanced.length) {
+                return balanced.sort((a, b) => Math.abs(n / a - 4) - Math.abs(n / b - 4) || a - b)[0];
+            }
+            return Math.max(1, Math.ceil(n / 5));
+        }
+
+        function updateTourFormula(prefix) {
+            const n = Math.max(2, parseInt(document.getElementById(prefix + 'TourMaxTeams').value) || 4);
+            const g = calcGroupCount(n);
+
+            // Số đội mỗi bảng (chia đều n_i)
+            const q = Math.floor(n / g);
+            const r = n % g;
+            let groupMatches = 0;
+            for (let i = 0; i < g; i++) {
+                const ni = q + (i < r ? 1 : 0);
+                groupMatches += (ni * (ni - 1)) / 2;
+            }
+            const minPerTeam = Math.max(0, q - 1);
+
+            // Vòng loại trực tiếp (Top 2 mỗi bảng, có trận tranh hạng 3 => K trận)
+            const k = Math.min(n, g * 2);
+            const koMatches = k;
+            const totalMatches = groupMatches + koMatches;
+
+            // Thời gian dự kiến: (M_tổng * 15 phút) / S + 30 phút
+            const hours1 = ((totalMatches * 15 + 30) / 60).toFixed(1);
+            const hours2 = (((totalMatches * 15) / 2 + 30) / 60).toFixed(1);
+
+            const contentEl = document.getElementById(prefix + 'FormulaContent');
+            if (contentEl) {
+                contentEl.innerHTML = `
+                    <div class="col-6 col-md-4"><span class="text-muted">Chia bảng:</span> <strong class="text-white">${g} bảng (~${q}${r > 0 ? '-' + (q + 1) : ''} đội/bảng)</strong></div>
+                    <div class="col-6 col-md-4"><span class="text-muted">Vào vòng trong:</span> <strong class="text-white">Top ${k} (K=${k})</strong></div>
+                    <div class="col-6 col-md-4"><span class="text-muted">Tối thiểu/đội:</span> <strong class="text-white">${minPerTeam} trận</strong></div>
+                    <div class="col-6 col-md-4"><span class="text-muted">Vòng bảng:</span> <strong class="text-white">${groupMatches} trận</strong></div>
+                    <div class="col-6 col-md-4"><span class="text-muted">Loại trực tiếp:</span> <strong class="text-white">${koMatches} trận</strong></div>
+                    <div class="col-6 col-md-4"><span class="text-muted">Tổng cả giải:</span> <strong style="color:#FF7A45;">${totalMatches} trận</strong></div>
+                    <div class="col-12 mt-1"><span class="text-muted">Thời gian dự kiến:</span> <strong class="text-white">~${hours1} tiếng (1 sân)</strong> / <strong class="text-success">~${hours2} tiếng (2 sân)</strong></div>
+                `;
+            }
+        }
+
+        function openEditTournament(id, name, desc, start, end, maxTeams, status, win, draw, loss) {
+            document.getElementById('editTourId').value = id;
+            document.getElementById('editTourName').value = name;
+            document.getElementById('editTourDesc').value = desc;
+            document.getElementById('editTourStart').value = start;
+            document.getElementById('editTourEnd').value = end;
+            document.getElementById('editTourMaxTeams').value = maxTeams;
+            document.getElementById('editTourStatus').value = status;
+            document.getElementById('editTourWin').value = win;
+            document.getElementById('editTourDraw').value = draw;
+            document.getElementById('editTourLoss').value = loss;
+            updateTourFormula('edit');
+            var modal = new bootstrap.Modal(document.getElementById('editTourModal'));
+            modal.show();
+        }
+    </script>
+}
+

@@ -1,0 +1,31 @@
+@model Paintball.Web.Models.Entities.Tournament
+@using Paintball.Web.Models.Entities
+@{
+    ViewData["Title"] = "Danh sách sân";
+    var courts = ViewBag.AllCourts as List<Court> ?? new();
+}
+
+<section class="pb-section-card">
+    <h1 class="h2 text-white">Danh sách sân</h1>
+    <p class="text-muted">Chỉ xem thông tin sân do Admin quản lý · Giải của bạn: @Model.Name</p>
+    <div class="table-responsive">
+        <table class="table table-dark table-borderless align-middle">
+            <thead><tr><th>Tên sân</th><th>Giải liên quan</th><th>Địa chỉ</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @if (!courts.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-4">Chưa có sân nào trong hệ thống.</td></tr>
+                }
+                @foreach (var court in courts)
+                {
+                    <tr>
+                        <td class="text-white">@court.Name</td>
+                        <td class="text-white">@(court.Tournament?.Name ?? "—")</td>
+                        <td class="text-muted">@court.Address, @court.Province</td>
+                        <td><span class="@(court.Available ? "text-success" : "text-warning")">@(court.Available ? "Sẵn sàng" : "Bảo trì")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

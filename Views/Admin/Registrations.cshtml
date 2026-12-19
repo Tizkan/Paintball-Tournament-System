@@ -1,0 +1,103 @@
+@model List<Paintball.Web.Models.ViewModels.AdminTeamItemVM>
+@{
+    ViewData["Title"] = "Quản Lý Đội Tuyển";
+}
+
+<!-- Flash Alerts -->
+@if (TempData["SuccessMsg"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10B981;">
+        @TempData["SuccessMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">QUẢN LÝ ĐỘI TUYỂN</h2>
+        <p class="text-muted small mb-0" style="color: #94A3B8 !important;">Danh sách toàn bộ các đội tuyển súng sơn đang có trong cơ sở dữ liệu</p>
+    </div>
+    <div class="pb-badge-pill mb-0">
+        @Model.Count ĐỘI TUYỂN
+    </div>
+</div>
+
+<div class="d-flex align-items-center gap-3 mb-3">
+    <input type="search" class="form-control" data-list-search="#teamRows" placeholder="Tìm theo tên đội, mã đội, đội trưởng, thành viên, liên hệ..." aria-label="Tìm đội tuyển" style="max-width: 520px; background:#172036; border:1px solid #243048; color:#fff;" />
+    <span class="small text-muted" data-search-count>@Model.Count / @Model.Count</span>
+</div>
+<div class="pb-section-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-dark table-borderless align-middle mb-0" style="background: transparent;">
+            <thead>
+                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94A3B8; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    <th class="py-3 ps-4" style="min-width: 200px;">Đội tuyển</th>
+                    <th class="py-3" style="min-width: 170px;">Đội trưởng & Liên hệ</th>
+                    <th class="py-3" style="min-width: 240px;">Thành viên đội</th>
+                    <th class="py-3 text-center text-nowrap" style="width: 120px;">Số VĐV</th>
+                    <th class="py-3 pe-4 text-center text-nowrap" style="width: 130px;">Giải đã đăng ký</th>
+                </tr>
+            </thead>
+            <tbody id="teamRows">
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted small">Chưa có đội tuyển nào trong cơ sở dữ liệu.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var team in Model)
+                    {
+                        <tr data-search-item style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+                            <td class="py-3 ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="pb-team-avatar avatar-orange flex-shrink-0" style="width: 38px; height: 38px; font-size: 0.8rem;">
+                                        @team.Code
+                                    </div>
+                                    <span class="fw-bold text-white">@team.Name</span>
+                                </div>
+                            </td>
+                            <td class="py-3">
+                                <div class="text-white small fw-semibold">@team.CaptainName</div>
+                                <div class="small" style="color: #94A3B8;">@(string.IsNullOrWhiteSpace(team.Contact) ? "—" : team.Contact)</div>
+                            </td>
+                            <td class="py-3">
+                                @if (team.Athletes.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var member in team.Athletes.Take(5))
+                                        {
+                                            <span class="badge" style="background-color: #172036; border: 1px solid rgba(255, 255, 255, 0.08); color: #CBD5E1; font-weight: 500; font-size: 0.72rem; padding: 4px 8px;">
+                                                @member
+                                            </span>
+                                        }
+                                        @if (team.Athletes.Count > 5)
+                                        {
+                                            <span class="badge" style="background-color: rgba(255, 90, 31, 0.15); color: #FF7A45; font-size: 0.72rem; padding: 4px 8px;">
+                                                +@(team.Athletes.Count - 5)
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="small" style="color: #94A3B8;">Chưa có thành viên</span>
+                                }
+                            </td>
+                            <td class="py-3 text-center text-nowrap">
+                                <span class="pb-stat-points small">@team.AthleteCount VĐV</span>
+                            </td>
+                            <td class="py-3 pe-4 text-center text-nowrap">
+                                <span class="pb-status-badge @(team.RegistrationCount > 0 ? "" : "badge-upcoming") d-inline-block">
+                                    @team.RegistrationCount giải
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

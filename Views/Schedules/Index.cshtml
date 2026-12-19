@@ -1,0 +1,86 @@
+@model List<Paintball.Web.Models.ViewModels.PublicScheduleVM>
+@{
+    ViewData["Title"] = "Lịch Thi Đấu";
+}
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">LỊCH THI ĐẤU</h2>
+        <p class="pb-hero-desc">Lịch thi đấu chi tiết và kết quả cập nhật trực tiếp</p>
+    </div>
+    <div class="pb-badge-pill mb-0">
+        HÔM NAY
+    </div>
+</div>
+
+<div class="row g-4">
+    @if (!Model.Any())
+    {
+        <div class="col-12">
+            <div class="pb-section-card text-center py-5">
+                <h5 class="text-white fw-bold mb-2">Chưa có lịch thi đấu nào được công bố</h5>
+                <p class="small mb-0" style="color: #94A3B8;">Lịch thi đấu sẽ hiển thị tại đây ngay khi Ban tổ chức lên lịch và công bố trận đấu.</p>
+            </div>
+        </div>
+    }
+    @foreach (var match in Model)
+    {
+        <div class="col-lg-6">
+            <div class="pb-section-card">
+                <div class="pb-section-header">
+                    <div class="pb-section-title" style="font-size: 0.95rem;">
+                        <span style="color: #FF5A1F;">●</span> @match.GroupName • @match.CourtName
+                    </div>
+                    <div class="pb-status-badge @(match.Status == "Đã kết thúc" ? "" : (match.Status == "Đang diễn ra" ? "badge-live" : "badge-upcoming"))">
+                        @match.Status
+                    </div>
+                </div>
+
+                <!-- Match Box -->
+                <div class="pb-match-box">
+                    <!-- Team A -->
+                    <div class="pb-team-col">
+                        <div class="pb-team-avatar avatar-orange">
+                            @match.TeamACode
+                        </div>
+                        <div>
+                            <div class="pb-team-name">@match.TeamAName</div>
+                            <div class="pb-team-captain">Đội trưởng: @match.TeamACaptain</div>
+                        </div>
+                    </div>
+
+                    <!-- Scores or Time -->
+                    <div class="pb-score-center">
+                        @if (match.ScoreA.HasValue && match.ScoreB.HasValue)
+                        {
+                            <div class="pb-score-display">
+                                @match.ScoreA - @match.ScoreB
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pb-score-display" style="font-size: 1.15rem; letter-spacing: 1px; color: #94A3B8;">
+                                VS
+                            </div>
+                        }
+                        <div class="pb-match-meta">
+                            @match.TimeSlotString
+                        </div>
+                    </div>
+
+                    <!-- Team B -->
+                    <div class="pb-team-col right">
+                        <div>
+                            <div class="pb-team-name">@match.TeamBName</div>
+                            <div class="pb-team-captain">Đội trưởng: @match.TeamBCaptain</div>
+                        </div>
+                        <div class="pb-team-avatar avatar-blue">
+                            @match.TeamBCode
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

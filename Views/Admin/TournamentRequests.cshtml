@@ -1,0 +1,44 @@
+﻿@model List<Paintball.Web.Models.Entities.TournamentRequest>
+@{
+    ViewData["Title"] = "Duyệt yêu cầu tạo giải";
+}
+<div class="pb-section-card">
+    <h2 class="text-white">Yêu cầu tổ chức giải</h2>
+    <a asp-controller="GmailOAuth" asp-action="Index" class="btn btn-pb-secondary mb-3">Cấu hình Gmail gửi tài khoản</a>
+
+    @if (TempData["SuccessMsg"] is string successMessage)
+    {
+        <div class="alert alert-success" role="status">@successMessage</div>
+    }
+    @if (TempData["ErrorMsg"] is string errorMessage)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted">Chưa có yêu cầu nào.</p>
+    }
+    @foreach (var request in Model)
+    {
+        <article class="p-3 mb-3 rounded" style="background:#161F33">
+            <h4 class="text-white">@request.TournamentName</h4>
+            <p class="text-muted">@request.OrganizerName · @request.OrganizerEmail · BTC: @request.OrganizerLoginId</p>
+            <p class="text-muted">@request.CourtName, @request.CourtAddress, @request.Province · Trạng thái: @request.Status</p>
+            <p class="text-muted">@request.RegistrationStart.ToString("dd/MM/yyyy") – @request.RegistrationEnd.ToString("dd/MM/yyyy"); @request.MaxTeams đội, @request.GroupCount bảng</p>
+            @if (request.Status == Paintball.Web.Models.Enums.TournamentRequestStatus.Pending)
+            {
+                <div class="d-flex gap-2">
+                    <form asp-action="ApproveTournamentRequest" method="post">
+                        <input type="hidden" name="id" value="@request.Id" />
+                        <button class="btn btn-success" type="submit">Duyệt, tạo giải và gửi email</button>
+                    </form>
+                    <form asp-action="RejectTournamentRequest" method="post">
+                        <input type="hidden" name="id" value="@request.Id" />
+                        <button class="btn btn-outline-danger" type="submit">Từ chối</button>
+                    </form>
+                </div>
+            }
+        </article>
+    }
+</div>

@@ -1,0 +1,141 @@
+@model List<Paintball.Web.Models.ViewModels.CaptainTournamentRegVM>
+@{
+    ViewData["Title"] = "Đăng Ký Giải Đấu";
+    var registeredList = ViewBag.RegisteredList as List<Paintball.Web.Models.ViewModels.CaptainRegisteredTourVM> ?? new();
+}
+
+<!-- Flash Alerts -->
+@if (TempData["SuccessMsg"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10B981;">
+        @TempData["SuccessMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMsg"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #EF4444;">
+        @TempData["ErrorMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">ĐĂNG KÝ GIẢI ĐẤU</h2>
+        <p class="text-muted small mb-0" style="color: #94A3B8 !important;">Theo dõi danh sách giải đấu đang mở đăng ký và tình trạng duyệt hồ sơ của đội tuyển</p>
+    </div>
+    <div class="pb-badge-pill mb-0">
+        DÀNH CHO ĐỘI TRƯỞNG
+    </div>
+</div>
+
+<!-- Lịch sử hồ sơ đã nộp -->
+@if (registeredList.Any())
+{
+    <div class="pb-section-card mb-4">
+        <div class="pb-section-header mb-3">
+            <div class="pb-section-title">
+                <span style="color: #FF5A1F;">●</span> HỒ SƠ ĐÃ NỘP CỦA ĐỘI
+            </div>
+            <span class="small" style="color: #94A3B8;">@registeredList.Count giải đấu</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-dark table-borderless align-middle mb-0" style="background: transparent;">
+                <thead>
+                    <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94A3B8; font-size: 0.8rem; text-transform: uppercase;">
+                        <th>Tên giải đấu</th>
+                        <th>Ngày gửi đơn</th>
+                        <th>Trạng thái</th>
+                        <th>Ghi chú từ BTC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reg in registeredList)
+                    {
+                        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+                            <td class="fw-bold text-white">@reg.TournamentName</td>
+                            <td class="small" style="color: #94A3B8;">@reg.SubmittedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (reg.Status == "Approved")
+                                {
+                                    <span class="pb-status-badge">ĐÃ DUYỆT (CHÍNH THỨC)</span>
+                                }
+                                else if (reg.Status == "Rejected")
+                                {
+                                    <span class="pb-status-badge badge-live">BỊ TỪ CHỐI</span>
+                                }
+                                else
+                                {
+                                    <span class="pb-status-badge badge-upcoming">CHỜ PHÊ DUYỆT</span>
+                                }
+                            </td>
+                            <td class="small" style="color: #94A3B8;">
+                                @(string.IsNullOrEmpty(reg.RejectReason) ? "Hồ sơ hợp lệ theo quy chế" : reg.RejectReason)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Danh sách giải đấu mở đăng ký -->
+<div class="row g-4">
+    @foreach (var tour in Model)
+    {
+        <div class="col-lg-6">
+            <div class="pb-section-card d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        @if (tour.IsRegistered)
+                        {
+                            <span class="pb-status-badge">ĐÃ ĐĂNG KÝ</span>
+                        }
+                        else
+                        {
+                            <span class="pb-status-badge badge-upcoming">ĐANG MỞ ĐĂNG KÝ</span>
+                        }
+                        <span class="small" style="color: #94A3B8;">Thể thức: <strong class="text-white">@tour.Format</strong></span>
+                    </div>
+
+                    <h4 class="fw-bold text-white mb-2">@tour.TournamentName</h4>
+
+                    <div class="p-3 rounded-3 my-3" style="background: #161F33; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="small" style="color: #94A3B8;">Thời hạn nộp hồ sơ</span>
+                            <span class="text-white small fw-semibold">@tour.RegistrationStart.ToString("dd/MM") - @tour.RegistrationEnd.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="small" style="color: #94A3B8;">Chỉ tiêu tham gia</span>
+                            <span class="small text-white">
+                                <span class="pb-stat-points">@tour.RegisteredCount</span> / @tour.MaxTeams Đội tuyển
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    @if (tour.IsRegistered)
+                    {
+                        <button class="btn btn-pb-secondary w-100" disabled style="opacity: 0.6;">
+                            ✓ Đội của bạn đã nộp đơn đăng ký
+                        </button>
+                    }
+                    else
+                    {
+                        <form asp-action="RegisterTournament" method="post" data-confirm="Bạn có chắc muốn đăng ký đội tuyển vào giải đấu này?">
+                            <input type="hidden" name="tournamentId" value="@tour.TournamentId" />
+                            <button type="submit" class="btn btn-pb-primary w-100">
+                                Gửi Đơn Đăng Ký Tham Gia
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

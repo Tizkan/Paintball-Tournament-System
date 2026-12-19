@@ -1,0 +1,58 @@
+@model List<Paintball.Web.Models.ViewModels.PublicTournamentVM>
+@{
+    ViewData["Title"] = "Danh sách Giải Đấu";
+}
+
+<!-- Section Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">DANH SÁCH GIẢI ĐẤU</h2>
+        <p class="pb-hero-desc">Các giải đấu súng sơn đang và sắp khởi tranh</p>
+    </div>
+    <div class="pb-badge-pill mb-0">
+        MÙA GIẢI 2026
+    </div>
+</div>
+
+<!-- Tournament List -->
+<div class="row g-4">
+    @foreach (var tour in Model)
+    {
+        <div class="col-lg-6">
+            <div class="pb-section-card d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="pb-status-badge @(tour.Status == "Đang diễn ra" ? "" : "badge-upcoming")">
+                            @tour.Status
+                        </span>
+                        <span class="pb-hero-desc">Thể thức: <strong class="text-white">@tour.Format</strong></span>
+                    </div>
+
+                    <h4 class="fw-bold text-white mb-2">@tour.Name</h4>
+                    <p class="pb-hero-desc" style="line-height: 1.6;">
+                        @tour.Description
+                    </p>
+
+                    <!-- Info Grid -->
+                    <div class="row g-3 p-3 rounded-3 mb-4" style="background: #161F33; border: 1px solid rgba(255, 255, 255, 0.05);">
+                        <div class="col-6">
+                            <div class="text-muted small">Thời hạn đăng ký</div>
+                            <div class="fw-semibold text-white small">@tour.RegistrationStart.ToString("dd/MM") - @tour.RegistrationEnd.ToString("dd/MM/yyyy")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted small">Đội đã tham gia</div>
+                            <div class="fw-bold text-white small">
+                                <span class="pb-stat-points">@tour.RegisteredTeamsCount</span> / @tour.MaxTeams Đội
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a asp-controller="Schedules" asp-action="Index" class="btn btn-pb-primary flex-grow-1">Xem Lịch Đấu</a>
+                    <a asp-controller="Public" asp-action="Standings" class="btn btn-pb-secondary">Bảng Xếp Hạng</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

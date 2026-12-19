@@ -1,0 +1,51 @@
+@model Paintball.Web.Models.ViewModels.LoginVM
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5 col-lg-4">
+        <div class="pb-section-card pb-auth-card p-4">
+            <div class="text-center mb-4">
+                <div class="pb-brand-logo mx-auto mb-3" style="width: 50px; height: 50px; font-size: 1.3rem;">PB</div>
+                <h3 class="fw-bold text-white mb-1">Đăng Nhập</h3>
+                <p class="text-muted small">Hệ thống Quản lý Giải đấu Paintball</p>
+            </div>
+
+            @if (TempData["SuccessMsg"] != null)
+            {
+                <div class="mb-3 p-2" style="background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #10B981; border-radius: 8px; font-size: 0.9rem;">
+                    @TempData["SuccessMsg"]
+                </div>
+            }
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3 p-2" style="background: rgba(239,68,68,0.1); border-radius: 8px; border: 1px solid rgba(239,68,68,0.2);"></div>
+
+                <div class="mb-3">
+                    <label asp-for="LoginId" class="form-label small text-muted">Tài khoản</label>
+                    <input asp-for="LoginId" class="form-control" style="background: #172036; border: 1px solid #243048; color: #FF7A45;" placeholder="Nhập tên đăng nhập" autocomplete="username" />
+                    <span asp-validation-for="LoginId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label small text-muted">Mật khẩu</label>
+                    <input asp-for="Password" type="password" class="form-control" style="background: #172036; border: 1px solid #243048; color: #FF7A45;" placeholder="Nhập mật khẩu" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-pb-primary w-100 py-2 mb-3">Đăng nhập</button>
+
+                <div class="text-center">
+                    <span class="small" style="color: #94A3B8;">Chưa có tài khoản? </span>
+                    <a asp-action="Register" class="small pb-link-more">Đăng ký ngay</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

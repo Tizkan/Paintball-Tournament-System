@@ -1,0 +1,148 @@
+@model List<Paintball.Web.Models.ViewModels.AdminCourtItemVM>
+@{
+    ViewData["Title"] = "Quản Lý Sân Thi Đấu";
+    var tournaments = ViewBag.Tournaments as List<Paintball.Web.Models.Entities.Tournament> ?? new();
+}
+
+<!-- Flash Alerts -->
+@if (TempData["SuccessMsg"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #10B981;">
+        @TempData["SuccessMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMsg"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #EF4444;">
+        @TempData["ErrorMsg"]
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold text-white mb-1">QUẢN LÝ SÂN THI ĐẤU</h2>
+        <p class="text-muted small mb-0">Danh sách các sân súng sơn thuộc các giải đấu và trạng thái sẵn sàng</p>
+    </div>
+    <button type="button" class="btn btn-pb-primary" data-bs-toggle="modal" data-bs-target="#createCourtModal">
+        + Tạo Sân Mới
+    </button>
+</div>
+
+<div class="d-flex align-items-center gap-3 mb-3">
+    <input type="search" class="form-control" data-list-search="#courtRows" placeholder="Tìm theo tên sân hoặc giải đấu..." aria-label="Tìm sân thi đấu" style="max-width: 480px; background:#172036; border:1px solid #243048; color:#fff;" />
+    <span class="small text-muted" data-search-count>@Model.Count / @Model.Count</span>
+</div>
+<div class="pb-section-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-dark table-borderless align-middle mb-0" style="background: transparent;">
+            <thead>
+                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94A3B8; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    <th class="py-3 ps-4" style="min-width: 180px;">Tên sân</th>
+                    <th class="py-3" style="min-width: 240px;">Địa chỉ</th>
+                    <th class="py-3" style="min-width: 200px;">Giải đấu</th>
+                    <th class="py-3 text-center text-nowrap" style="width: 130px;">Số khung giờ</th>
+                    <th class="py-3 text-center text-nowrap" style="width: 140px;">Trạng thái</th>
+                    <th class="py-3 pe-4 text-end text-nowrap" style="width: 190px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="courtRows">
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted small">Chưa có sân thi đấu nào. Nhấn "+ Tạo Sân Mới" để thêm sân.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var court in Model)
+                    {
+                        <tr data-search-item style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+                            <td class="py-3 ps-4 fw-bold text-white">@court.Name</td>
+                            <td class="py-3 small text-muted">@court.Address, @court.Province</td>
+                            <td class="py-3 small text-white">@court.TournamentName</td>
+                            <td class="py-3 text-center text-nowrap">
+                                <span class="pb-stat-points small">@court.SlotCount lịch</span>
+                            </td>
+                            <td class="py-3 text-center text-nowrap">
+                                @if (court.Available)
+                                {
+                                    <span class="pb-status-badge d-inline-block">SẴN SÀNG</span>
+                                }
+                                else
+                                {
+                                    <span class="pb-status-badge badge-live d-inline-block">BẢO TRÌ</span>
+                                }
+                            </td>
+                            <td class="py-3 pe-4 text-end text-nowrap">
+                                <div class="d-inline-flex gap-2">
+                                    <form asp-action="ToggleCourtAvailability" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@court.Id" />
+                                        <button type="submit" class="btn btn-sm @(court.Available ? "btn-outline-warning" : "btn-outline-success") pb-icon-action" title="@(court.Available ? "Đưa sân vào bảo trì" : "Mở lại sân")" aria-label="@(court.Available ? "Đưa sân vào bảo trì" : "Mở lại sân")">
+                                            <svg aria-hidden="true"><use href="@(court.Available ? "#pb-icon-tools" : "#pb-icon-eye")"></use></svg>
+                                        </button>
+                                    </form>
+                                    <form asp-action="DeleteCourt" method="post" class="d-inline" data-confirm="Xóa sân @court.Name?">
+                                        <input type="hidden" name="id" value="@court.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger pb-icon-action" title="Xóa sân" aria-label="Xóa sân">
+                                            <svg aria-hidden="true"><use href="#pb-icon-trash"></use></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Tạo Sân Mới -->
+<div class="modal fade" id="createCourtModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+                <h5 class="modal-title text-white fw-bold">Tạo Sân Thi Đấu Mới</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CreateCourt" method="post">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Thuộc giải đấu <span class="text-danger">*</span></label>
+                        <select name="TournamentId" class="form-select" style="background: #172036; border: 1px solid #243048; color: #fff;" required>
+                            @foreach (var t in tournaments)
+                            {
+                                <option value="@t.Id">@t.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Tên sân thi đấu <span class="text-danger">*</span></label>
+                        <input name="Name" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" placeholder="Ví dụ: Sân A - Khu Vực 1" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Tỉnh/thành phố <span class="text-danger">*</span></label>
+                        <input name="Province" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required maxlength="100" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small" style="color: #FF7A45;">Địa chỉ cụ thể <span class="text-danger">*</span></label>
+                        <input name="Address" class="form-control" style="background: #172036; border: 1px solid #243048; color: #fff;" required maxlength="300" />
+                    </div>
+                    <div class="form-check">
+                        <input name="Available" type="checkbox" value="true" class="form-check-input" id="courtAvailableCheck" checked />
+                        <label class="form-check-label text-white small" for="courtAvailableCheck">
+                            Sân đang sẵn sàng để xếp lịch thi đấu
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <button type="button" class="btn btn-pb-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-pb-primary">Tạo Sân</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
