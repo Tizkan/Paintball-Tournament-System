@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Paintball.Tests.Automation.Shared;
 using Xunit;
 
@@ -63,5 +64,58 @@ public class CaptainLiveAutoTests(LiveAppFixture app)
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Captain/Tournaments")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Captain/MyMatches")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Auto_46_CaptainEditTeamAndAddAthlete_PersistsAndRendersUpdatedRoster()
+    {
+        using var client = app.CreateClient();
+        var (loginId, _, password) = await app.RegisterUniqueCaptainAsync(client);
+        await app.LoginAsync(client, loginId, password);
+
+        var myTeamHtml = await (await client.GetAsync("/Captain/MyTeam")).Content.ReadAsStringAsync();
+        var token = LiveAppFixture.ExtractAntiForgeryToken(myTeamHtml);
+        var teamIdMatch = Regex.Match(myTeamHtml, @"name=""TeamId""\s+value=""(\d+)""");
+        Assert.True(teamIdMatch.Success);
+        var teamId = teamIdMatch.Groups[1].Value;
+
+        var newTeamName = $"Auto Squad {Guid.NewGuid():N}"[..18];
+        var editResp = await LiveAppFixture.PostFormAsync(client, "/Captain/EditTeam", new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token,
+            ["TeamId"] = teamId,
+            ["Name"] = newTeamName,
+            ["Contact"] = "0909888777"
+        });
+        Assert.Equal(HttpStatusCode.Redirect, editResp.StatusCode);
+
+        var addResp = await LiveAppFixture.PostFormAsync(client, "/Captain/AddAthlete", new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token,
+            ["TeamId"] = teamId,
+            ["FullName"] = "Nguyễn Thành Viên Auto",
+            ["Contact"] = "0911222333"
+        });
+        Assert.Equal(HttpStatusCode.Redirect, addResp.StatusCode);
+
+        var updatedHtml = await LiveAppFixture.ReadDecodedHtmlAsync(await client.GetAsync("/Captain/MyTeam"));
+        Assert.Contains(newTeamName, updatedHtml);
+        Assert.Contains("Nguyễn Thành Viên Auto", updatedHtml);
+    }
+
+    [Fact]
+    public async Task Auto_47_CaptainPostWithoutCsrf_ReturnsHttp400()
+    {
+        using var client = app.CreateClient();
+        var (loginId, _, password) = await app.RegisterUniqueCaptainAsync(client);
+        await app.LoginAsync(client, loginId, password);
+        await client.GetAsync("/Captain/MyTeam");
+
+        var resp = await LiveAppFixture.PostFormAsync(client, "/Captain/AddAthlete", new Dictionary<string, string>
+        {
+            ["TeamId"] = "1",
+            ["FullName"] = "No CSRF Athlete"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
     }
 }
