@@ -295,6 +295,12 @@ public class CaptainController : Controller
             return RedirectToAction(nameof(Tournaments));
         }
 
+        if (tour.Status != TournamentStatus.RegistrationOpen || DateTime.Now > tour.RegistrationEnd)
+        {
+            TempData["ErrorMsg"] = "Giải đấu đã đóng đăng ký hoặc đã kết thúc.";
+            return RedirectToAction(nameof(Tournaments));
+        }
+
         var reg = new Registration
         {
             TournamentId = tour.Id,
@@ -323,29 +329,31 @@ public class CaptainController : Controller
         {
             if (_db.Database.CanConnect() && team != null)
             {
-                matches = await _db.Matches
+                var matchEntities = await _db.Matches
                     .Include(m => m.Group)
                     .Include(m => m.TeamA).ThenInclude(t => t.Captain)
                     .Include(m => m.TeamB).ThenInclude(t => t.Captain)
-                    .Include(m => m.Slot).ThenInclude(s => s.Court)
+                    .Include(m => m.Slot).ThenInclude(s => s!.Court)
                     .Include(m => m.Result)
                     .Where(m => m.TeamAId == team.Id || m.TeamBId == team.Id)
-                    .Select(m => new PublicScheduleVM
-                    {
-                        GroupName = m.Group != null ? m.Group.Name : "Bảng đấu",
-                        CourtName = m.Slot != null && m.Slot.Court != null ? m.Slot.Court.Name : "Sân đấu",
-                        TimeSlotString = m.Slot != null ? $"{m.Slot.StartTime:HH\\:mm} - {m.Slot.EndTime:HH\\:mm}" : "08:00 - 09:00",
-                        DateString = m.Slot != null ? m.Slot.Day.ToString("dd/MM/yyyy") : DateTime.Now.ToString("dd/MM/yyyy"),
-                        TeamAName = m.TeamA != null ? m.TeamA.Name : "Đội A",
-                        TeamACode = m.TeamA != null && m.TeamA.Name.Length >= 3 ? m.TeamA.Name.Substring(0, 3).ToUpper() : "TMA",
-                        TeamACaptain = m.TeamA != null && m.TeamA.Captain != null ? m.TeamA.Captain.FullName : "Đội trưởng",
-                        TeamBName = m.TeamB != null ? m.TeamB.Name : "Đội B",
-                        TeamBCode = m.TeamB != null && m.TeamB.Name.Length >= 3 ? m.TeamB.Name.Substring(0, 3).ToUpper() : "TMB",
-                        TeamBCaptain = m.TeamB != null && m.TeamB.Captain != null ? m.TeamB.Captain.FullName : "Đội trưởng",
-                        ScoreA = m.Result != null ? m.Result.ScoreA : null,
-                        ScoreB = m.Result != null ? m.Result.ScoreB : null,
-                        Status = m.Result != null ? (m.Result.Status.ToString() == "Final" ? "Đã kết thúc" : "Đang cập nhật") : "Sắp diễn ra"
-                    }).ToListAsync();
+                    .ToListAsync();
+
+                matches = matchEntities.Select(m => new PublicScheduleVM
+                {
+                    GroupName = m.Group != null ? m.Group.Name : "Bảng đấu",
+                    CourtName = m.Slot != null && m.Slot.Court != null ? m.Slot.Court.Name : "Chưa xếp sân",
+                    TimeSlotString = m.Slot != null ? $"{m.Slot.StartTime:HH\\:mm} - {m.Slot.EndTime:HH\\:mm}" : "Chưa xếp giờ",
+                    DateString = m.Slot != null ? m.Slot.Day.ToString("dd/MM/yyyy") : "Chưa xếp ngày",
+                    TeamAName = m.TeamA != null ? m.TeamA.Name : "Đội A",
+                    TeamACode = m.TeamA != null && m.TeamA.Name.Length >= 3 ? m.TeamA.Name.Substring(0, 3).ToUpper() : "TMA",
+                    TeamACaptain = m.TeamA != null && m.TeamA.Captain != null ? m.TeamA.Captain.FullName : "Đội trưởng",
+                    TeamBName = m.TeamB != null ? m.TeamB.Name : "Đội B",
+                    TeamBCode = m.TeamB != null && m.TeamB.Name.Length >= 3 ? m.TeamB.Name.Substring(0, 3).ToUpper() : "TMB",
+                    TeamBCaptain = m.TeamB != null && m.TeamB.Captain != null ? m.TeamB.Captain.FullName : "Đội trưởng",
+                    ScoreA = m.Result != null ? m.Result.ScoreA : null,
+                    ScoreB = m.Result != null ? m.Result.ScoreB : null,
+                    Status = m.Result != null ? (m.Result.Status == ResultStatus.Final ? "Đã kết thúc" : "Đang cập nhật") : "Sắp diễn ra"
+                }).ToList();
             }
         }
         catch { }

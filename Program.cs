@@ -25,7 +25,9 @@ builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAcco
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpClient("GmailApi", client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient("AiAssistant", client => client.Timeout = TimeSpan.FromSeconds(18));
 builder.Services.AddScoped<IEmailSender, GmailApiEmailSender>();
+builder.Services.AddScoped<IAiAssistantService, AiAssistantService>();
 
 // ── Cookie Authentication (bảo mật) ─────────────────────────────────────────
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

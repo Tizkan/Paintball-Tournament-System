@@ -1,7 +1,7 @@
 using Paintball.Web.Models.Entities;
 using Paintball.Web.Models.Enums;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Domain;
 public class RegistrationStatusTests
 {
     [Fact] public void Approve_changes_status() { var r = new Registration(); r.Approve(); Assert.Equal(RegistrationStatus.Approved, r.Status); }

@@ -1,7 +1,7 @@
 using Paintball.Web.Models.Entities;
 using Paintball.Web.Models.Enums;
 using Xunit;
-namespace Paintball.Tests;
+namespace Paintball.Tests.Unit.Domain;
 public class TournamentRegistrationWindowTests
 {
     [Fact] public void Is_open_inside_window()
