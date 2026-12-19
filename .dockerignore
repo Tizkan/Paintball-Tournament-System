@@ -1,0 +1,15 @@
+.git
+.gitignore
+.github
+.vs
+.env
+bin/
+obj/
+docs/
+tests/
+tools/
+scripts/
+*.user
+*.suo
+appsettings.Development.json
+screenshot.png
