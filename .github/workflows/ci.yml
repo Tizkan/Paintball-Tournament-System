@@ -1,0 +1,45 @@
+name: CI/CD - Build, Test & Docker Verify
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main, dev ]
+
+jobs:
+  build-and-test:
+    name: Build (Release) & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: |
+          dotnet restore Paintball.csproj
+          dotnet restore tests/Paintball.Tests/Paintball.Tests.csproj
+
+      - name: Build web app (Release)
+        run: dotnet build Paintball.csproj --no-restore --configuration Release
+
+      - name: Run Unit Tests
+        run: dotnet test tests/Paintball.Tests/Paintball.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName!~Automation" --verbosity normal
+
+      - name: Publish Release artifact
+        run: dotnet publish Paintball.csproj --no-restore --configuration Release -o ./publish
+
+  docker-build:
+    name: Verify Docker Image Build
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t paintball-web:ci .

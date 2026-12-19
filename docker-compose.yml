@@ -1,0 +1,48 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: paintball-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-PaintballRoot@123}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-paintball}
+      MYSQL_USER: ${MYSQL_USER:-paintball_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-PaintballApp@123}
+    ports:
+      - "3307:3306"
+    volumes:
+      - paintball_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: paintball-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Server=db;Port=3306;Database=${MYSQL_DATABASE:-paintball};Uid=${MYSQL_USER:-paintball_app};Pwd=${MYSQL_PASSWORD:-PaintballApp@123};
+      Security__RequireHttps: ${Security__RequireHttps:-false}
+      Database__AutoMigrate: ${Database__AutoMigrate:-true}
+      Database__SeedDefaultAdmin: ${Database__SeedDefaultAdmin:-true}
+      Database__DefaultAdminPassword: ${Database__DefaultAdminPassword:-Admin@123}
+      AiAssistant__ApiKey: ${AiAssistant__ApiKey:-}
+      AiAssistant__Model: ${AiAssistant__Model:-gemini-2.5-flash}
+      Support__Email: ${Support__Email:-btc@paintballleague.vn}
+      Support__Hotline: ${Support__Hotline:-0900 123 456}
+      Support__WorkingHours: ${Support__WorkingHours:-07:30 - 18:00 hàng ngày}
+
+volumes:
+  paintball_mysql_data:

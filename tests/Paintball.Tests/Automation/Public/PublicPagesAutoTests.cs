@@ -44,4 +44,15 @@ public class PublicPagesAutoTests(LiveAppFixture app)
             Assert.Equal(target, resp.Headers.Location?.OriginalString);
         }
     }
+
+    [Fact]
+    public async Task Auto_48_HealthEndpoint_Returns200WithHealthyDatabaseStatus()
+    {
+        using var client = app.CreateClient();
+        var resp = await client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var body = await resp.Content.ReadAsStringAsync();
+        Assert.Contains("\"status\":\"Healthy\"", body);
+        Assert.Contains("\"database\":\"Connected\"", body);
+    }
 }
