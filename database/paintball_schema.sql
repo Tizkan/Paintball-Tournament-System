@@ -955,7 +955,49 @@ CREATE PROCEDURE MigrationsScript()
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261204044414_AllowOrganizerRoleConstraint') THEN
 
-    ALTER TABLE `Users` DROP CHECK `CK_Users_Role`, ADD CONSTRAINT `CK_Users_Role` CHECK (`Role` IN ('Admin', 'Organizer', 'Captain', 'Referee'));
+    DROP PROCEDURE IF EXISTS `__update_ck_users_role`;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261204044414_AllowOrganizerRoleConstraint') THEN
+
+    CREATE PROCEDURE `__update_ck_users_role`() BEGIN   IF EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'Users' AND CONSTRAINT_NAME = 'CK_Users_Role' AND CONSTRAINT_TYPE = 'CHECK') THEN     ALTER TABLE `Users` DROP CHECK `CK_Users_Role`;   END IF;   ALTER TABLE `Users` ADD CONSTRAINT `CK_Users_Role` CHECK (`Role` IN ('Admin', 'Organizer', 'Captain', 'Referee')); END;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261204044414_AllowOrganizerRoleConstraint') THEN
+
+    CALL `__update_ck_users_role`();
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261204044414_AllowOrganizerRoleConstraint') THEN
+
+    DROP PROCEDURE IF EXISTS `__update_ck_users_role`;
 
     END IF;
 END //
