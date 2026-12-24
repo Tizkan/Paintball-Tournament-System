@@ -22,7 +22,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-ENV ASPNETCORE_URLS=http://+:8080
+ENV PORT=8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 
 COPY --from=build /app/publish ./
@@ -31,6 +31,6 @@ EXPOSE 8080
 
 # Kiem tra suc khoe container dinh ky qua endpoint /health
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD curl -fsS http://localhost:8080/health || exit 1
+  CMD curl -fsS http://localhost:${PORT:-8080}/health || exit 1
 
-ENTRYPOINT ["dotnet", "Paintball.dll"]
+ENTRYPOINT ["sh", "-c", "dotnet Paintball.dll --urls http://+:${PORT:-8080}"]

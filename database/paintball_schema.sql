@@ -671,7 +671,7 @@ CREATE PROCEDURE MigrationsScript()
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261130130000_AllowPendingApprovalStatus') THEN
 
-    ALTER TABLE `matchresults` DROP CHECK `CK_MatchResults_Status`;
+    ALTER TABLE `MatchResults` DROP CHECK `CK_MatchResults_Status`;
 
     END IF;
 END //
@@ -685,7 +685,7 @@ CREATE PROCEDURE MigrationsScript()
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261130130000_AllowPendingApprovalStatus') THEN
 
-    ALTER TABLE `matchresults` ADD CONSTRAINT `CK_MatchResults_Status` CHECK (`Status` IN ('Draft', 'PendingApproval', 'Final'));
+    ALTER TABLE `MatchResults` ADD CONSTRAINT `CK_MatchResults_Status` CHECK (`Status` IN ('Draft', 'PendingApproval', 'Final'));
 
     END IF;
 END //

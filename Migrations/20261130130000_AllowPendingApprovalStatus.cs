@@ -12,13 +12,13 @@ public partial class AllowPendingApprovalStatus : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("ALTER TABLE `matchresults` DROP CHECK `CK_MatchResults_Status`;");
-        migrationBuilder.Sql("ALTER TABLE `matchresults` ADD CONSTRAINT `CK_MatchResults_Status` CHECK (`Status` IN ('Draft', 'PendingApproval', 'Final'));");
+        migrationBuilder.Sql("ALTER TABLE `MatchResults` DROP CHECK `CK_MatchResults_Status`;");
+        migrationBuilder.Sql("ALTER TABLE `MatchResults` ADD CONSTRAINT `CK_MatchResults_Status` CHECK (`Status` IN ('Draft', 'PendingApproval', 'Final'));");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("ALTER TABLE `matchresults` DROP CHECK `CK_MatchResults_Status`;");
-        migrationBuilder.Sql("ALTER TABLE `matchresults` ADD CONSTRAINT `CK_MatchResults_Status` CHECK (`Status` IN ('Draft', 'Final'));");
+        migrationBuilder.Sql("ALTER TABLE `MatchResults` DROP CHECK `CK_MatchResults_Status`;");
+        migrationBuilder.Sql("ALTER TABLE `MatchResults` ADD CONSTRAINT `CK_MatchResults_Status` CHECK (`Status` IN ('Draft', 'Final'));");
     }
 }
