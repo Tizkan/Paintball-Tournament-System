@@ -3,13 +3,20 @@
     var actionName = ViewContext.RouteData.Values["Action"]?.ToString();
     var isPublicLanding = controllerName == "Home" && actionName == "Index";
     var showPaintballVideo = true;
+    var pageTitle = ViewData["Title"]?.ToString();
+    var fullTitle = isPublicLanding || string.IsNullOrWhiteSpace(pageTitle)
+        ? "Paintball League • Đấu Trường Súng Sơn"
+        : $"{pageTitle} • Paintball League";
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PAINTBALL LEAGUE</title>
+    <meta name="theme-color" content="#0B1120" />
+    <title>@fullTitle</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" asp-append-version="true" />
+    <link rel="shortcut icon" href="~/images/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -62,7 +69,9 @@
     <header class="pb-header">
         <div class="container-xl d-flex align-items-center justify-content-between py-2">
             <a asp-controller="Home" asp-action="Index" class="d-flex align-items-center text-decoration-none gap-3">
-                <div class="pb-brand-logo">PB</div>
+                <div class="pb-brand-logo" aria-hidden="true">
+                    <img src="~/images/favicon.svg" alt="Paintball League" width="38" height="38" style="display:block;border-radius:10px;" />
+                </div>
                 <div class="pb-brand-text">
                     <div class="pb-brand-title">PAINTBALL LEAGUE</div>
                     <div class="pb-brand-subtitle">TOURNAMENT SYSTEM</div>
